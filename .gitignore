@@ -1,0 +1,8 @@
+src/private.h
+.pio/
+/panel
+/test
+/panel.exe
+/test.exe
+/marks
+/marks.exe
