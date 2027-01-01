@@ -2,7 +2,7 @@
 
 ![The clock as a red LED panel](panel.png)
 
-This is a 64 × 64 panel of red lights running Conway's Game of Life. To most people it's a pleasant flicker. But the pattern is a 24-hour clock. It counts the time itself, in debris left behind by gliders, and once you know how, you can read the hour and minute off it.
+This is a 64 × 64 panel of red lights (16 cm, or 6.3 inches, on a side, so it suits a desk, but you could hang it on a wall) running Conway's Game of Life. To most people it's a pleasant flicker. But the pattern is a 24-hour clock. It counts the time itself, in debris left behind by gliders, and once you know how, you can read the hour and minute off it.
 
 You can see it working before you spend anything. First it runs on your computer, then the real program runs on a simulated chip, and only then do you buy the panel.
 
@@ -160,9 +160,9 @@ On Windows, Ubuntu can't see the USB port without extra setup, so build it there
 
 ## 5. Dress it up
 
-At 16 cm (6.3 inches) square, this belongs on a desk or a shelf, where people get close to it. But the panel alone looks like electronics. What's in front of it is what makes it look like something else.
+The panel alone looks like electronics. What's in front of it is what makes it look like something else.
 
-- **Frame.** Use a deep shadow box, with room behind for the controller and a way out for the cord. It should stand up by itself. If you have a 3D printer, Apollo has [frames to print](https://www.printables.com/model/1361828-apollo-automation-m-1-led-matrix-wall-panels-hub75).
+- **Frame.** Use a deep shadow box, with room behind for the controller and a way out for the cord. Make it stand up by itself, or hang it. If you have a 3D printer, Apollo has [frames to print](https://www.printables.com/model/1361828-apollo-automation-m-1-led-matrix-wall-panels-hub75).
 - **Front.** Try tracing paper, frosted acrylic and smoked acrylic, a few millimeters in front of the lights. That spreads each one into a soft dot.
 - **Mat.** Black matboard around the panel hides its edges.
 - **Brightness.** These panels are made to be bright. Turn it down on the web page until it looks like an object and not a screen.
