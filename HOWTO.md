@@ -1,4 +1,4 @@
-# How to build a desk clock that nobody knows is a clock
+# How to build a clock that nobody knows is a clock
 
 ![The clock as a red LED panel](panel.png)
 
