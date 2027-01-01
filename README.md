@@ -47,7 +47,7 @@ g++ -O2 -std=c++17 -o test pc/test.cpp
 
 ## In the emulator and on the panel
 
-**[HOWTO.md](HOWTO.md) has every step**, from an empty Linux machine to a clock on the wall. In short:
+**[HOWTO.md](HOWTO.md) has every step**, from an empty Linux machine to a clock on your desk. In short:
 
 ```sh
 pio run -e emulator                # build for Espressif's emulator
