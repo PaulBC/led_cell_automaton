@@ -128,7 +128,7 @@ def main():
         build = FIRMWARE[command[0]]
         firmware = f".pio/build/{build}/firmware.factory.bin"
         if not os.path.exists(firmware):
-            sys.exit(f"That firmware isn't here yet. From the led_ca folder, run: pio run -e {build}")
+            sys.exit(f"That firmware isn't here yet. From the top folder, run: pio run -e {build}")
         command = ["esp-emu", "--chip", "esp32s3", "--firmware", firmware,
                    "--net", f"user,hostfwd=tcp:127.0.0.1:{PAGE_PORT}-:80"]
     try:

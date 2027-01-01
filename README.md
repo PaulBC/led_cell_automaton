@@ -1,11 +1,13 @@
 # LED CA: a cellular automaton machine
 
+![The Life clock on the panel](panel.png)
+
 Runs cellular automata on a real 64 × 64 LED panel whose edges wrap round. It shows nothing but the cells. What it runs is called a show:
 
 | Show | What it is |
 |---|---|
-| `clock` | The [torus clock](../life_clock/README.md#on-a-torus). It gets the time over Wi-Fi, runs Conway's Life forward to the right generation, and then makes one generation a second. |
-| `weave` | Critters: two rows crossing two columns, from the [Critters Explorer](../critters-explorer.html). It repeats after 1,768,304 generations, about 31 hours. |
+| `clock` | The [torus clock](https://github.com/PaulBC/misc_scripts/blob/main/vibecode/life_clock/README.md#on-a-torus). It gets the time over Wi-Fi, runs Conway's Life forward to the right generation, and then makes one generation a second. |
+| `weave` | Critters: two rows crossing two columns, from the [Critters Explorer](https://github.com/PaulBC/misc_scripts/blob/main/vibecode/critters-explorer.html). It repeats after 1,768,304 generations, about 31 hours. |
 | `square` | Critters: a random 16 × 16 square let loose. |
 | `B3/S23`, or any B/S rule without B0 | A random start. Once it only repeats itself, it starts again. |
 | `custom` | Your own rule and pattern, from the web page. |

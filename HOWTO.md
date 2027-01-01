@@ -1,6 +1,6 @@
 # How to build a wall clock that nobody knows is a clock
 
-![The clock as a red LED panel](../life_clock/life-clock-torus-led.png)
+![The clock as a red LED panel](panel.png)
 
 This is a 64 × 64 panel of red lights running Conway's Game of Life. To most people it's a pleasant flicker. But the pattern is a 24-hour clock. It counts the time itself, in debris left behind by gliders, and once you know how, you can read the hour and minute off it.
 
@@ -26,8 +26,8 @@ Get the tools and the code:
 
 ```sh
 sudo apt update && sudo apt install -y git g++ curl python3-venv
-git clone https://github.com/PaulBC/misc_scripts
-cd misc_scripts/vibecode/led_ca
+git clone https://github.com/PaulBC/led_cell_automaton
+cd led_cell_automaton
 ```
 
 ## 1. See it on your computer
@@ -163,4 +163,4 @@ Its web page can also run Critters, four-color Life, WireWorld, or any rule and 
 
 ---
 
-By Paul Callahan and Claude. The clock uses a gun by Caleb R. Hilton and glider reflectors by Tanner Jacobi. [More about how it works](../life_clock/README.md).
+By Paul Callahan and Claude. The clock uses a gun by Caleb R. Hilton and glider reflectors by Tanner Jacobi. [More about how it works](https://github.com/PaulBC/misc_scripts/blob/main/vibecode/life_clock/README.md).
