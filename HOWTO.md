@@ -90,6 +90,19 @@ python3 pc/view.py wires
 
 It should look the same in the browser. If two wires were swapped or a row were wrong, you would see it. The shell says whether every wire has a signal, and how many times a second the lights would be refreshed. It's a lot of work for the emulator, so **the clock may run slow**, and the shell says by how much. The real chip has hardware for this part.
 
+## Before you go on
+
+Everything up to here is only software on your computer. From here on you're changing a device, and **you do it at your own risk**.
+
+- **Nobody has done parts 3 to 5 yet.** The wiring and settings match what Apollo publishes, but this program hasn't been loaded onto a real panel.
+- **It replaces the software the M-1 came with**, and its settings. Apollo's installer should put the original back, though not your settings.
+- **This isn't from Apollo**, and they don't support it. Ask them, and not just us, about the warranty before you load it.
+- **Use the right power supply**, 5 volts at 3 amps or more, and don't leave it running unattended until you've seen that it stays cool.
+- **Some shows flicker a lot**, such as Brian's Brain and the random ones. Take care if flashing lights affect you or someone who'll see it.
+- **The web page has no password.** Anyone on your Wi-Fi can use it, so never open it to the internet.
+
+If you try it, please [open an issue](https://github.com/PaulBC/led_cell_automaton/issues) and say what happened, whether or not it worked. Include the revision printed on your board.
+
 ## 3. Buy the panel
 
 - **[Apollo Automation M-1 LED Matrix](https://apolloautomation.com/products/m-1-led-matrix).** It was $64.99 in January 2027. It's 16 cm (6.3 inches) square and comes in two parts, the panel and a controller that presses onto the back of it.

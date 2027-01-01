@@ -16,7 +16,7 @@ It has a **web page** of its own, at `http://led-ca.local` for anybody on the sa
 
 It is written for the **Apollo Automation M-1**, a 64 × 64 panel with an ESP32-S3 controller. Most of it can be tried on a PC first.
 
-**It has not been loaded onto an M-1 yet.** It runs in Espressif's emulator, where it gets the time over Wi-Fi and shows the right second.
+**It has not been loaded onto an M-1 yet, so if you try that, it's at your own risk.** [Read this first](HOWTO.md#before-you-go-on). It runs in Espressif's emulator, where it gets the time over Wi-Fi and shows the right second.
 
 ## On a PC
 
@@ -103,3 +103,7 @@ Inside, the board is a list of live cells in row-major order, and a two-state ru
 The M-1's pins are from [ESPHome](https://github.com/esphome/esphome), and the panel is driven by [ESP32-HUB75-MatrixPanel-DMA](https://github.com/mrcodetastic/ESP32-HUB75-MatrixPanel-DMA).
 
 Paul Callahan and Claude.
+
+## License
+
+[MIT](LICENSE). You can use it, change it and pass it on, as long as you keep the notice. It comes with no warranty.
