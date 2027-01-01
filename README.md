@@ -103,3 +103,7 @@ Inside, the board is a list of live cells in row-major order, and a two-state ru
 The M-1's pins are from [ESPHome](https://github.com/esphome/esphome), and the panel is driven by [ESP32-HUB75-MatrixPanel-DMA](https://github.com/mrcodetastic/ESP32-HUB75-MatrixPanel-DMA).
 
 Paul Callahan and Claude.
+
+## License
+
+[MIT](LICENSE). You can use it, change it and pass it on, as long as you keep the notice. It comes with no warranty.
