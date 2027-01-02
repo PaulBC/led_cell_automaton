@@ -6,10 +6,10 @@
 //   has(layout)                      is there one with this name?
 //   about()                          its size, and the layouts to choose from, as JSON for the web page
 //   brightness(0 to 255)
-//   show(board, palette)             palette is 0xRRGGBB for each of the four colors
+//   show(board, trails, palette)     palette is 0xRRGGBB for each of the four colors
 #pragma once
 #include <Arduino.h>
-#include "../ca/board.h"
+#include "trails.h"
 #include "panels.h"
 
 namespace display {
@@ -49,7 +49,7 @@ inline void begin(const std::string& name, const std::string& order) {
   choose(name, order);
 }
 inline void brightness(int b) { level = b; }
-inline void show(const Board& b, const uint32_t* palette) { writeLine(b, palette, level, print); }
+inline void show(const Board& b, const Trails& trails, const uint32_t* palette) { writeLine(b, trails, palette, level, print); }
 }  // namespace display
 
 #else                                             // real panels, or pretend ones on the same wires
@@ -83,11 +83,11 @@ inline void begin(const std::string& name, const std::string& order) {
 #endif
 }
 inline void brightness(int b) { if (strip) strip->setBrightness8(b); }
-inline void show(const Board& b, const uint32_t* palette) {
+inline void show(const Board& b, const Trails& trails, const uint32_t* palette) {
   if (!strip) return;
   strip->clearScreen();
-  b.forEach([palette](int x, int y, int color) {
-    const uint32_t p = palette[color - 1];
+  trails.forEach(b, [palette](int x, int y, int color, int level) {
+    const uint32_t p = dim(palette[color - 1], level);
     boardToStrip(x, y);
     strip->drawPixelRGB888(x, y, p >> 16, p >> 8, p);
   });

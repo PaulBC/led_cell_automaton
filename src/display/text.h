@@ -3,7 +3,7 @@
 #include <math.h>
 #include <stdio.h>
 #include <string>
-#include "../ca/board.h"
+#include "trails.h"
 
 // A picture for a terminal window. Each character is two cells, one above the other.
 // out is called with pieces of text.
@@ -32,22 +32,29 @@ void drawText(const Board& b, const uint32_t* palette, Out out) {
 // That is the form pretend_panel.h writes. This one works it out from the brightness setting,
 // with the curve that the panel library uses.
 template <class Out>
-void writeLine(const Board& b, const uint32_t* palette, int brightness, Out out) {
-  char lit[4][7];
-  for (int i = 0; i < 4; i++) {
+void writeLine(const Board& b, const Trails& trails, const uint32_t* palette, int brightness, Out out) {
+  // There are only a few colors in a picture, and each takes a while to work out, so keep them
+  struct { uint32_t rgb = ~0u; char text[7]; } known[64];
+  auto light = [&](uint32_t rgb) -> const char* {
+    auto& k = known[rgb % 61];
+    if (k.rgb == rgb) return k.text;
     int level[3];
-    for (int k = 0; k < 3; k++) {
-      const float l = (palette[i] >> (16 - 8 * k) & 255) / 2.55f, share = l <= 8 ? l / 902.3f : powf((l + 16) / 116, 3);
-      level[k] = lroundf(255 * sqrtf(share * brightness / 255 * 56 / 64));
+    for (int i = 0; i < 3; i++) {
+      const float l = (rgb >> (16 - 8 * i) & 255) / 2.55f, share = l <= 8 ? l / 902.3f : powf((l + 16) / 116, 3);
+      level[i] = lroundf(255 * sqrtf(share * brightness / 255 * 56 / 64));
     }
-    snprintf(lit[i], sizeof lit[i], "%02x%02x%02x", level[0], level[1], level[2]);
-  }
+    k.rgb = rgb;
+    snprintf(k.text, sizeof k.text, "%02x%02x%02x", level[0], level[1], level[2]);
+    return k.text;
+  };
+  int lights = 0;
+  trails.forEach(b, [&](int, int, int, int) { lights++; });
   std::string line = "LIGHT ";
-  line.reserve(line.size() + W * H + 5 * b.count() + 1);
+  line.reserve(line.size() + W * H + 5 * lights + 1);
   int at = 0;
-  b.forEach([&](int x, int y, int color) {
+  trails.forEach(b, [&](int x, int y, int color, int level) {
     line.append(y * W + x - at, '.');
-    line += lit[color - 1];
+    line += light(dim(palette[color - 1], level));
     at = y * W + x + 1;
   });
   line.append(W * H - at, '.');

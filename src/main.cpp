@@ -20,6 +20,7 @@ SET_LOOP_TASK_STACK_SIZE(16 * 1024);             // reading a rule from the web 
 
 static std::string started;                       // the layout it started with. Another one needs a restart.
 static Show* show;
+static Trails trails;
 static Web web;
 static bool redraw = false;                       // the picture is the same, but not how it should look
 static uint32_t picture = 0;                      // how many pictures there have been
@@ -33,6 +34,7 @@ static std::string useOptions(bool fresh) {
   for (const char* name : {"nightstarts", "nightends"}) if (number(name) < 0 || number(name) > 23) return "The night's hours go from 0 to 23.";
   const float speed = atof(option("speed").c_str());
   if (!(speed >= 0 && speed <= 60)) return "The speed goes from 0 to 60.";
+  if (number("trail") < 0 || number("trail") > 200) return "A trail is up to 200 steps long.";
   if (option("zone").empty()) return "There is no time zone.";
   if (option("layout") != started) return display::has(option("layout")) ? "" : "There is no such layout.";    // loop() will restart it
   uint32_t colors[4];
@@ -62,6 +64,7 @@ static std::string useOptions(bool fresh) {
     wasClock = redraw = false;
   } else redraw = true;
   if (!wasClock) show->speed(speed);
+  trails.length(number("trail"));
   memcpy(palette, colors, sizeof palette);
   setenv("TZ", option("zone").c_str(), 1);
   tzset();
@@ -144,12 +147,15 @@ void loop() {
   if (now < 1767225600) now = 0;                  // before 2026 means it hasn't heard yet
   sayHowItsGoing(now);
   static Show* shown = nullptr;
-  if (show->update(millis(), now)) shown = show;
-  else if (!redraw || shown != show) { delay(2); return; }
+  if (show->update(millis(), now)) {
+    if (shown != show) trails.clear();
+    shown = show;
+    trails.follow(show->board());
+  } else if (!redraw || shown != show) { delay(2); return; }
   redraw = false;
   picture++;
   static int brightness = -1;
   const int b = number(isNight(now) ? "night" : "day");
   if (b != brightness) display::brightness(brightness = b);
-  display::show(show->board(), palette);
+  display::show(show->board(), trails, palette);
 }

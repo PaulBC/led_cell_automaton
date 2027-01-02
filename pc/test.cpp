@@ -5,6 +5,7 @@
 #include <random>
 #include "../src/display/panels.h"
 #include "../src/ca/cell_list.h"
+#include "../src/display/trails.h"
 #include "../src/shows/shows.h"
 
 static int failed = 0;
@@ -96,11 +97,42 @@ static void testBoard(const char* name) {
   result("200,000 random dots", same && right(a, g));
 }
 
+// A glider with a trail of 4, and then with none
+static void testTrails() {
+  Board b, c;
+  Trails trails;
+  readRLE("10$10bo$11bo$9b3o!", b);
+  trails.length(4);
+  std::vector<int> since(W * H, 99);
+  bool right = true;
+  for (int t = 0; t < 300; t++) {
+    trails.follow(b);
+    for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) since[y * W + x] = b.get(x, y) ? 0 : since[y * W + x] + 1;
+    int last = -1, seen = 0, want = 0;
+    for (int s : since) want += s <= 4;
+    trails.forEach(b, [&](int x, int y, int color, int level) {
+      const int i = y * W + x, levels[5] = {255, 128, 96, 64, 32};
+      right &= i > last && color == 1 && since[i] <= 4 && level == levels[since[i]];
+      last = i;
+      seen++;
+    });
+    right &= seen == want;
+    step(b, c, lifeLike("B3/S23"));
+    std::swap(b, c);
+  }
+  check("a glider's trail is four generations long, all the way round", right);
+  trails.length(0);
+  int lit = 0;
+  trails.forEach(b, [&](int, int, int, int level) { lit += level == 255; });
+  check("with no trails, only live cells are lit", lit == 5);
+}
+
 static void testLayout(const Layout& l) {
   printf("\n%s\n", l.title);
   useLayout(l.name);
   testBoard<Grid>("grid");
   testBoard<CellList>("cell list");
+  testTrails();
 
   // The clock
   LifeClock clock;

@@ -8,6 +8,7 @@
 //                                  if the pattern's RLE names an ordinary one
 //   ./panel --at 23:59:50          the clock, as if it were that time now
 //   ./panel --layout three         a display made of other panels: see src/display/panels.h
+//   ./panel --lines --trail 12     cells fade out over 12 generations, in the browser only
 //   ./panel --once                 draw one picture and stop
 //   ./panel --lines                write lines for pc/view.py, which shows them in a browser
 #include <stdio.h>
@@ -38,6 +39,8 @@ int main(int argc, char** argv) {
   const char* at = nullptr;
   bool once = false, lines = false;
   float speed = 0;
+  Trails trails;
+  int trail = 0;
   for (int i = 1; i < argc; i++) {
     const std::string a = argv[i];
     const char* value = i + 1 < argc ? argv[i + 1] : nullptr;
@@ -45,12 +48,14 @@ int main(int argc, char** argv) {
     else if (a == "--lines") lines = true;
     else if (a == "--at" && value) at = argv[++i];
     else if (a == "--speed" && value) speed = atof(argv[++i]);
+    else if (a == "--trail" && value) trail = std::min(200, std::max(0, atoi(argv[++i])));
     else if (a == "--rule" && value) { rule = contents(argv[++i]); name = "custom"; }
     else if (a == "--pattern" && value) { pattern = contents(argv[++i]); name = "custom"; }
     else if (a == "--layout" && value) { if (!useLayout(argv[++i])) { fprintf(stderr, "The layouts are one, two and three.\n"); return 1; } }
     else if (a[0] != '-') name = argv[i];
-    else { fprintf(stderr, "I don't know %s. The choices are --at, --speed, --rule, --pattern, --layout, --once and --lines.\n", argv[i]); return 1; }
+    else { fprintf(stderr, "I don't know %s. The choices are --at, --speed, --rule, --pattern, --layout, --trail, --once and --lines.\n", argv[i]); return 1; }
   }
+  trails.length(trail);                           // now that the size of the board is known
   std::string wrong;
   Show* show = name == "panels" ? new PanelTest : makeShow(name, rule, pattern, randomNumber, speed, wrong);
   if (!show) { fprintf(stderr, "%s\nThe shows are panels, " SHOW_NAMES ".\n", wrong.c_str()); return 1; }
@@ -73,7 +78,8 @@ int main(int argc, char** argv) {
     const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
     const time_t now = speed > 0 ? from + time_t(seconds * speed) : from + (time(nullptr) - began);
     if (show->update(uint32_t(seconds * 1000), now) && (!once || show->board().count())) {
-      if (lines) writeLine(show->board(), palette, 60, [](const char* s) { fputs(s, stdout); });
+      trails.follow(show->board());
+      if (lines) writeLine(show->board(), trails, palette, 60, [](const char* s) { fputs(s, stdout); });
       else drawText(show->board(), palette, [](const char* s) { fputs(s, stdout); });
       if (!lines && name == "clock") { char text[20]; strftime(text, sizeof text, "%I:%M:%S %p", localtime(&now)); puts(text); }
       fflush(stdout);

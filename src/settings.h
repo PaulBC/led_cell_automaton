@@ -12,6 +12,7 @@
 // What to run: "clock", "weave", "square", or a rule such as "B3/S23". See shows/shows.h.
 #define SHOW "clock"
 #define SPEED 0                                   // generations a second, or 0 for its own. The clock ignores it.
+#define TRAIL 0                                   // how many generations a cell takes to fade out, up to 200. 0 is at once.
 
 // Your Wi-Fi, which only tells it the time. The clock can't start without it. The chip only does
 // 2.4 GHz. Don't commit a real password: put these two lines in src/private.h instead, which git ignores.
