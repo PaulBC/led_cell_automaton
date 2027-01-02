@@ -115,6 +115,16 @@ void setup() {
   web.begin({display::about, useOptions, [] { return show; }, edit, saveBoard, [] { return picture; }});
 }
 
+// Every ten seconds until it knows the time, say what it's waiting for, and how much memory is left.
+static void sayWhatsMissing(time_t now) {
+  static uint32_t said = 0;
+  if (now || millis() - said < 10000) return;
+  said = millis();
+  Serial.printf("After %u seconds: %s. Free memory: %u, and the biggest piece is %u.\n", (unsigned)(said / 1000),
+                WiFi.status() == WL_CONNECTED ? "on Wi-Fi, and waiting to hear the time" : "waiting for Wi-Fi",
+                (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getMaxAllocHeap());
+}
+
 static bool isNight(time_t now) {
   if (!now) return false;
   tm t;
@@ -132,6 +142,7 @@ void loop() {
   }
   time_t now = time(nullptr);
   if (now < 1767225600) now = 0;                  // before 2026 means it hasn't heard yet
+  sayWhatsMissing(now);
   static Show* shown = nullptr;
   if (show->update(millis(), now)) shown = show;
   else if (!redraw || shown != show) { delay(2); return; }
