@@ -137,7 +137,7 @@ def compare(chip, last):
     if last is not None and abs(off - last) < 2:
         return last
     how = "right" if abs(off) < 1 else f"{abs(off):.1f} seconds {'ahead' if off > 0 else 'behind'}"
-    print(f"{time.strftime('%H:%M:%S')}  The chip's clock is {how}, by this computer's.", flush=True)
+    print(f"{time.strftime('%H:%M:%S')}  The chip thinks it's {time.strftime('%H:%M:%S', time.localtime(chip / 1000))}, which is {how}.", flush=True)
     return off
 
 
