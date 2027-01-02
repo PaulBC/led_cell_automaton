@@ -143,6 +143,8 @@ The board can be kept in two ways, and nothing outside `ca/` can tell which. Usu
 
 </details>
 
+What might come next is in [IDEAS.md](IDEAS.md).
+
 The M-1's pins are from [ESPHome](https://github.com/esphome/esphome), and the Waveshare board's are from [WLED](https://github.com/wled/WLED) and [AnimatedPixelClock](https://github.com/Keralots/AnimatedPixelClock), which agree. The panel is driven by [ESP32-HUB75-MatrixPanel-DMA](https://github.com/mrcodetastic/ESP32-HUB75-MatrixPanel-DMA).
 
 Paul Callahan and Claude.
