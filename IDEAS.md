@@ -4,11 +4,12 @@ Nothing here is promised, or started. The first thing is to see it run on a real
 
 ## Shows
 
-- **A countdown when nothing more will happen.** Notice when a pattern has settled down, which means that it repeats with a low period: usually 1 or 2, but 3 if there's a pulsar. Then show a countdown on the display, and start again. The most it looks for could be a setting, and so could the length of the countdown. 30 would catch nearly all ash, pentadecathlons included.
+- **A countdown when nothing more will happen.** Notice when a pattern has settled down, which means that it repeats with a low period: usually 1 or 2, but 3 if there's a pulsar. Then show a countdown on the display, and start again. The most it looks for could be a setting, and so could the length of the countdown. It should be 6, since that's the period of a pulsar and a blinker together. Anything higher, such as a pentadecathlon at 15 or a gun at 30, is worth watching, so leave it going.
 
-  At present a random show does start again once it repeats, whatever the period, but it can take as long to notice as it took to settle, and it gives no sign. That's because it only compares with the board at generations 1, 2, 4, 8 and so on. Keeping a fingerprint of each of the last 30 boards would catch it at once. The old way could stay, for a lone glider going round the edges, which has a period of 256 on a 64 × 64 board. Your own pattern never starts again.
+  At present a random show does start again once it repeats, whatever the period, but it can take as long to notice as it took to settle, and it gives no sign. That's because it only compares with the board at generations 1, 2, 4, 8 and so on. Keeping a fingerprint of each of the last 6 boards would catch it at once. The old way would still cut off the higher periods, so it should go, or wait much longer. Your own pattern never starts again.
 - **More cells than lights.** Run a board of 128 × 128 or 256 × 256, and have each light show the average of 2 × 2 or 4 × 4 cells. There would be room for Herschel conduits, and perhaps some of Dean Hickerson's period 30 constructions. Life is mostly empty, so a true average would be dim, and single cells need some help to be seen. A list of 8 × 8 boxes that skips any where nothing is changing would save a lot of work.
 - **Patterns by name.** Keep several on the chip, each with its own button, and open an `.rle` or `.rule` file from the web page.
+- **Clap to change it.** The M-1 can have a microphone added, on Rev6. Nothing fancy, just like a clapper switch: a clap starts a random show again, or goes on to the next show. Two claps in a row would be harder to set off by accident than one.
 
 ## How it looks
 
