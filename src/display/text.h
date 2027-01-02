@@ -3,7 +3,7 @@
 #include <math.h>
 #include <stdio.h>
 #include <string>
-#include "trails.h"
+#include "afterglow.h"
 
 // A picture for a terminal window. Each character is two cells, one above the other.
 // out is called with pieces of text.
@@ -32,11 +32,11 @@ void drawText(const Board& b, const uint32_t* palette, Out out) {
 // That is the form pretend_panel.h writes. This one works it out from the brightness setting,
 // with the curve that the panel library uses.
 template <class Out>
-void writeLine(const Board& b, const Trails& trails, const uint32_t* palette, int brightness, Out out) {
-  // There are only a few colors in a picture, and each takes a while to work out, so keep them
+void writeLine(const Board& b, const Afterglow& glow, const uint32_t* palette, int brightness, Out out) {
+  // Each color takes a while to work out, and the same ones come up again and again, so keep some
   struct { uint32_t rgb = ~0u; char text[7]; } known[64];
   auto light = [&](uint32_t rgb) -> const char* {
-    auto& k = known[rgb % 61];
+    auto& k = known[((rgb >> 16) + (rgb >> 8) + rgb) % 64];
     if (k.rgb == rgb) return k.text;
     int level[3];
     for (int i = 0; i < 3; i++) {
@@ -48,11 +48,11 @@ void writeLine(const Board& b, const Trails& trails, const uint32_t* palette, in
     return k.text;
   };
   int lights = 0;
-  trails.forEach(b, [&](int, int, int, int) { lights++; });
+  glow.forEach(b, [&](int, int, int, int) { lights++; });
   std::string line = "LIGHT ";
   line.reserve(line.size() + W * H + 5 * lights + 1);
   int at = 0;
-  trails.forEach(b, [&](int x, int y, int color, int level) {
+  glow.forEach(b, [&](int x, int y, int color, int level) {
     line.append(y * W + x - at, '.');
     line += light(dim(palette[color - 1], level));
     at = y * W + x + 1;

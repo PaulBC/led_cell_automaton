@@ -6,10 +6,11 @@
 //   has(layout)                      is there one with this name?
 //   about()                          its size, and the layouts to choose from, as JSON for the web page
 //   brightness(0 to 255)
-//   show(board, trails, palette)     palette is 0xRRGGBB for each of the four colors
+//   FRAME                            ms between pictures while cells fade
+//   show(board, glow, palette)       palette is 0xRRGGBB for each of the four colors
 #pragma once
 #include <Arduino.h>
-#include "trails.h"
+#include "afterglow.h"
 #include "panels.h"
 
 namespace display {
@@ -43,13 +44,14 @@ inline std::string about() {
 
 namespace display {
 static int level = 0;
+constexpr uint32_t FRAME = 80;                    // writing one takes the emulator a while
 
 inline void begin(const std::string& name, const std::string& order) {
   Serial.updateBaudRate(2000000);
   choose(name, order);
 }
 inline void brightness(int b) { level = b; }
-inline void show(const Board& b, const Trails& trails, const uint32_t* palette) { writeLine(b, trails, palette, level, print); }
+inline void show(const Board& b, const Afterglow& glow, const uint32_t* palette) { writeLine(b, glow, palette, level, print); }
 }  // namespace display
 
 #else                                             // real panels, or pretend ones on the same wires
@@ -59,6 +61,12 @@ inline void show(const Board& b, const Trails& trails, const uint32_t* palette) 
 #endif
 
 namespace display {
+#ifdef EMULATOR
+constexpr uint32_t FRAME = 100;                   // the pretend panel takes a while over each one
+#else
+constexpr uint32_t FRAME = 30;
+#endif
+
 // The library sees all the panels as one long strip. This is null if it couldn't start.
 static MatrixPanel_I2S_DMA* strip;
 
@@ -83,10 +91,10 @@ inline void begin(const std::string& name, const std::string& order) {
 #endif
 }
 inline void brightness(int b) { if (strip) strip->setBrightness8(b); }
-inline void show(const Board& b, const Trails& trails, const uint32_t* palette) {
+inline void show(const Board& b, const Afterglow& glow, const uint32_t* palette) {
   if (!strip) return;
   strip->clearScreen();
-  trails.forEach(b, [palette](int x, int y, int color, int level) {
+  glow.forEach(b, [palette](int x, int y, int color, int level) {
     const uint32_t p = dim(palette[color - 1], level);
     boardToStrip(x, y);
     strip->drawPixelRGB888(x, y, p >> 16, p >> 8, p);

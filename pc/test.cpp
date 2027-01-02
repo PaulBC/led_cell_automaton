@@ -5,7 +5,7 @@
 #include <random>
 #include "../src/display/panels.h"
 #include "../src/ca/cell_list.h"
-#include "../src/display/trails.h"
+#include "../src/display/afterglow.h"
 #include "../src/shows/shows.h"
 
 static int failed = 0;
@@ -97,34 +97,38 @@ static void testBoard(const char* name) {
   result("200,000 random dots", same && right(a, g));
 }
 
-// A glider with a trail of 4, and then with none
-static void testTrails() {
-  Board b, c;
-  Trails trails;
-  readRLE("10$10bo$11bo$9b3o!", b);
-  trails.length(4);
-  std::vector<int> since(W * H, 99);
-  bool right = true;
-  for (int t = 0; t < 300; t++) {
-    trails.follow(b);
-    for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) since[y * W + x] = b.get(x, y) ? 0 : since[y * W + x] + 1;
-    int last = -1, seen = 0, want = 0;
-    for (int s : since) want += s <= 4;
-    trails.forEach(b, [&](int x, int y, int color, int level) {
-      const int i = y * W + x, levels[5] = {255, 128, 96, 64, 32};
-      right &= i > last && color == 1 && since[i] <= 4 && level == levels[since[i]];
-      last = i;
+// A cell that dies, and one that doesn't
+static void testAfterglow() {
+  Board b;
+  Afterglow glow;
+  const float tau = .3f;
+  glow.length(tau);
+  b.set(3, 5, 2);
+  b.set(W - 1, H - 1, 1);
+  const uint32_t start = 655000;                  // soon before its count of time starts again
+  glow.update(b, start);
+  b.set(3, 5, 0);
+  bool right = !glow.isFading();
+  int gone = 0;
+  for (int t = 10; t < 5000; t += 10) {
+    glow.update(b, start + t);
+    int seen = 0, level = 0;
+    glow.forEach(b, [&](int x, int y, int color, int l) {
       seen++;
+      if (x == 3) { level = l; right &= y == 5 && color == 2; } else right &= x == W - 1 && y == H - 1 && color == 1 && l == 255;
     });
-    right &= seen == want;
-    step(b, c, lifeLike("B3/S23"));
-    std::swap(b, c);
+    // the light that the panel library gives for that number
+    const float l = level / 2.55f, light = l <= 8 ? l / 902.3f : powf((l + 16) / 116, 3);
+    if (!gone) right &= fabsf(light - expf(-t / 1000.f / tau)) < .012f;
+    if (!level && !gone) gone = t;
+    right &= glow.isFading() == (level > 0) && seen == (level > 0 ? 2 : 1);
   }
-  check("a glider's trail is four generations long, all the way round", right);
-  trails.length(0);
+  check("a dead cell fades as it should, and goes dark for good", right && gone > 1000 && gone < 2000);
+  glow.length(0);
+  glow.update(b, 0);
   int lit = 0;
-  trails.forEach(b, [&](int, int, int, int level) { lit += level == 255; });
-  check("with no trails, only live cells are lit", lit == 5);
+  glow.forEach(b, [&](int, int, int, int level) { lit += level == 255; });
+  check("with no afterglow, only live cells are lit", lit == 1);
 }
 
 static void testLayout(const Layout& l) {
@@ -132,7 +136,7 @@ static void testLayout(const Layout& l) {
   useLayout(l.name);
   testBoard<Grid>("grid");
   testBoard<CellList>("cell list");
-  testTrails();
+  testAfterglow();
 
   // The clock
   LifeClock clock;
