@@ -51,6 +51,7 @@ int main(int argc, char** argv) {
   std::string wrong;
   Show* show = makeShow(name, rule, pattern, randomNumber, speed, wrong);
   if (!show) { fprintf(stderr, "%s\nThe shows are " SHOW_NAMES ".\n", wrong.c_str()); return 1; }
+  if (lines) describePanels([](const char* s) { fputs(s, stdout); });
   const uint32_t palette[4] = {0xff0000, 0x00ff00, 0xffa000, 0x0060ff};
 
   // For the clock, --at starts at another time, and --speed makes time itself go faster

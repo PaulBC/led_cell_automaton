@@ -8,7 +8,7 @@
 //                   colors it can have. The second is the cells, row by row: . is dark, A to D are
 //                   colors, and a number repeats what follows. With ?seen= and the number that you
 //                   already have, it just says "same".
-//   POST /cells     do=stop, go, step, clear or save, and draw= pairs of a cell (0 to 4095) and a color
+//   POST /cells     do=stop, go, step, clear or save, and draw= pairs of a cell, counting row by row, and a color
 #pragma once
 #include <ESPmDNS.h>
 #include <iterator>
@@ -85,10 +85,9 @@ class Web {
   bool listening = false;
 
   void send() {
-    std::string s = "{";
+    std::string s = "{\"size\":\"" + std::to_string(W) + "x" + std::to_string(H) + "\",\"panels\":\"" + std::to_string(PANEL_COUNT) + "\"";
     for (const Option& o : options) {
-      if (s.size() > 1) s += ',';
-      s += std::string("\"") + o.name + "\":\"";
+      s += std::string(",\"") + o.name + "\":\"";
       for (const char c : o.value) {
         if (c == '"' || c == '\\') (s += '\\') += c;
         else if ((unsigned char)c >= ' ') s += c;
@@ -137,7 +136,7 @@ class Web {
   void draw() {
     if (!trusted()) return;
     AutomatonShow* a = program.edit();
-    if (!a) { server.send(400, "text/plain", "The clock is still catching up. Try again in a moment."); return; }
+    if (!a) { server.send(400, "text/plain", "This can't be drawn on just now."); return; }
     const String what = server.arg("do"), drawing = server.arg("draw");
     if (what == "stop") a->stop(true);
     if (what == "go") a->stop(false);

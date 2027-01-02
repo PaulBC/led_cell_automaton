@@ -1,12 +1,16 @@
 // The Life clock: which generation shows which time, and how to get there.
 #pragma once
 #include "cells.h"
+#if PANEL_W == 96
+#include "marks_wide.h"
+#else
 #include "marks.h"
+#endif
 #include "pattern.h"
 
 constexpr int DAY = 86400;                        // the pattern's period, in generations and in seconds
 
-constexpr int MARK = 600;                         // how far apart the ones in marks.h are
+constexpr int MARK = 600;                         // how far apart the saved ones are
 
 // The cells that are in one and not in the other
 inline void difference(const Cells& a, const Cells& b, Cells& out) {

@@ -8,7 +8,10 @@
 #include <stdint.h>
 #include <string.h>
 
-constexpr int W = 64, H = 64;                     // both even, and W at most 250
+#ifndef PANEL_W
+#define PANEL_W 64                                // or 96, from platformio.ini
+#endif
+constexpr int W = PANEL_W, H = 64;                // both even, and W at most 250
 
 struct Cells {
   int n = 0;

@@ -85,9 +85,10 @@ int main() {
   auto at = [](int h, int m, int s) { return h * 3600 + m * 60 + s; };
   auto run = [&](int when) { int n = clock.behind(when); for (int i = 0; i < n; i++) clock.tick(); return n; };
   clock.restart();
-  check("generation 0 is 11:50:06 AM", clock.behind(at(11, 50, 6)) == 0);
-  check("starting at 11:49:00 AM, it runs nearly a day and doesn't wait", clock.behind(at(11, 49, 0), true) == DAY - 66);
-  check("4:48:36 PM is generation 17,910", run(at(16, 48, 36)) == 17910);
+  if (W == 64) check("generation 0 is 11:50:06 AM", clock.behind(at(11, 50, 6)) == 0);
+  if (W == 96) check("generation 0 is 11:57:11 AM", clock.behind(at(11, 57, 11)) == 0);
+  check("starting a minute too early, it runs nearly a day and doesn't wait", clock.behind(CLOCK_START - 66, true) == DAY - 66);
+  check("4:48:36 PM is the right generation", run(at(16, 48, 36)) == (W == 64 ? 17910 : 17485));
   check("a second later it runs one generation", run(at(16, 48, 37)) == 1);
   check("five seconds ahead, it waits", clock.behind(at(16, 48, 32)) == 0);
   check("and goes on when the time catches up", clock.behind(at(16, 48, 37)) == 0 && clock.behind(at(16, 48, 38)) == 1);
@@ -123,6 +124,19 @@ int main() {
   check("a name that isn't a show is refused", !makeShow("penrose", "", "", number, 0, wrong) && !wrong.empty());
   for (const char* pattern : {"", "random", "bo$2bo$3o!"}) check("no rule means Life", makeShow("custom", "", pattern, number, 0, wrong) != nullptr);
 
+  // The panels it's made of: every place on the board has its own light
+  {
+    static bool used[PANEL_DOWN][PANEL_ACROSS * PANEL_COUNT];
+    same = W * H == PANEL_COUNT * PANEL_ACROSS * PANEL_DOWN;
+    for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) {
+      int a = x, b = y;
+      boardToStrip(a, b);
+      if (a < 0 || b < 0 || a >= PANEL_ACROSS * PANEL_COUNT || b >= PANEL_DOWN || used[b][a]) { same = false; break; }
+      used[b][a] = true;
+    }
+    check("the panels cover the board, once each", same);
+  }
+
   // Rules and patterns from text
   static Board p, q;
   AnyRule rule;
@@ -134,7 +148,7 @@ int main() {
   };
   check("B3/S2-i34q is not Life", readRule("B3/S2-i34q", rule).empty() && rule.two.live[7 << 3 | 0] != lifeLike("B3/S23").live[7 << 3 | 0]);
   check("B3/S23 written other ways is the same", readRule(" b3s23 ", rule).empty() && !memcmp(rule.two.live, lifeLike("B3/S23").live, 512) &&
-        readRule("23/3", rule).empty() && !memcmp(rule.two.live, lifeLike("B3/S23").live, 512) && readRule("B3/S23:T64,64", rule).empty());
+        readRule("23/3", rule).empty() && !memcmp(rule.two.live, lifeLike("B3/S23").live, 512) && readRule("B3/S23:T" + std::to_string(W) + "," + std::to_string(H), rule).empty());
   check("a blinker of two colors: each end takes the color most of its parents have", cells("x = 3, y = 3\n$ABA!") && ends("x = 3, y = 3\n.A$.B$.A!", 1));
   check("three parents of different colors make the fourth", cells("x = 3, y = 3\n$ABC!") && ends("x = 3, y = 3\n.D$.B$.D!", 1));
   check("Brian's Brain: a cell dies in two steps", readRule("B2/S/C3", rule).empty() && cells("A!") && ends("B!", 1));
@@ -143,7 +157,7 @@ int main() {
   for (const char* bad : {"", "hello", "B3/S29", "B3/S2-", "B03/S23", "M1,2,3", "MAPabc", "B2/S/C9", "B3/S23:P10,10", "@TREE\nnum_states=2\n", "@TABLE\nn_states:9\n"})
     check((std::string("refused: ") + std::string(bad).substr(0, 20)).c_str(), !readRule(bad, rule).empty());
   readRule("B3/S23", rule);
-  for (const char* bad : {"", "65o!", "64$o!", "3?o!", "E!"}) check((std::string("refused as a pattern: ") + bad).c_str(), !readPattern(bad, rule, p).empty());
+  for (const char* bad : {"", "97o!", "64$o!", "3?o!", "E!"}) check((std::string("refused as a pattern: ") + bad).c_str(), !readPattern(bad, rule, p).empty());
 
   // Drawing, and saving what was drawn
   {

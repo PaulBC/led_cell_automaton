@@ -24,7 +24,7 @@ static const char PAGE[] = R"html(<!DOCTYPE html>
   select, #zone { width: 100%; }
   .row select { width: auto; }
   .to { align-self: center; }
-  canvas { display: block; width: 100%; aspect-ratio: 1; margin: .6rem 0; border-radius: 6px; touch-action: none; cursor: crosshair; }
+  canvas { display: block; width: 100%; margin: .6rem 0; border-radius: 6px; touch-action: none; cursor: crosshair; }
   #inks { flex-basis: 100%; }
   .ink { width: 2.6rem; height: 2.6rem; padding: 0; border-width: 2px; }
   .ink[aria-pressed=true] { border-color: #fff; outline: 2px solid #fff; }
@@ -61,7 +61,7 @@ static const char PAGE[] = R"html(<!DOCTYPE html>
 <p>Such as B36/S23 or B2/S/C3, or paste in a whole Golly .rule file with up to five states. If it's blank, this uses the rule named in the pattern, or else Life.</p>
 <label for="pattern">Pattern</label>
 <textarea id="pattern" rows="6" spellcheck="false" autocapitalize="off"></textarea>
-<p>RLE, as Golly copies it, up to 64 by 64. Leave it blank for a random start.</p>
+<p>RLE, as Golly copies it, up to <span id="size">64 by 64</span>. Leave it blank for a random start.</p>
 <button class="main" id="run">Show it</button>
 </details>
 
@@ -127,6 +127,10 @@ const say = (text, wrong) => { said.textContent = text; said.className = wrong ?
 const buttons = {};
 
 function fill(o) {
+  [W, H] = o.size.split('x').map(Number);
+  if (cells.length !== W * H) cells = new Uint8Array(W * H);
+  $('size').textContent = W + ' by ' + H;
+  if (o.panels > 1 && !buttons['Check the panels']) addShow('Check the panels', SHOWS['Check the panels'] = 'panels');
   let now = 'your own pattern';
   for (const [name, what] of Object.entries(SHOWS)) {
     const on = o.show === 'custom' ? what[0] === o.rule && what[1] === o.pattern : what === o.show;
@@ -156,17 +160,19 @@ async function send(change) {
 }
 
 // ---- The board: a live picture of the panel that can be drawn on ----
-const N = 64, board = $('board'), g = board.getContext('2d'), cells = new Uint8Array(N * N);
+const board = $('board'), g = board.getContext('2d');
+let W = 64, H = 64, cells = new Uint8Array(W * H);
 let seen = '', state = '', ink = 1, colors = ['', '', '', '', ''], waiting = new Map(), sending = false, drawing = false;
 
 function paint() {
   if (!$('draw').open) return;
-  const n = board.width = board.height = Math.round(board.clientWidth * Math.min(devicePixelRatio || 1, 2)), z = n / N;
-  g.fillStyle = '#0a0606'; g.fillRect(0, 0, n, n);
+  const n = board.width = Math.round(board.clientWidth * Math.min(devicePixelRatio || 1, 2)), z = n / W;
+  board.height = z * H;
+  g.fillStyle = '#0a0606'; g.fillRect(0, 0, n, z * H);
   for (let c = 0; c < 5; c++) {
     g.fillStyle = c ? colors[c] : '#2a1917';
     g.beginPath();
-    for (let i = 0; i < N * N; i++) if (cells[i] === c) { const x = (i % N + .5) * z, y = ((i >> 6) + .5) * z; g.moveTo(x + .42 * z, y); g.arc(x, y, .42 * z, 0, 7); }
+    for (let i = 0; i < W * H; i++) if (cells[i] === c) { const x = (i % W + .5) * z, y = (Math.floor(i / W) + .5) * z; g.moveTo(x + .42 * z, y); g.arc(x, y, .42 * z, 0, 7); }
     g.fill();
   }
 }
@@ -224,11 +230,11 @@ async function flush() {
 })();
 
 let last, using;
-const where = e => { const b = board.getBoundingClientRect(), f = v => Math.max(0, Math.min(N - 1, Math.floor(v * N / b.width))); return [f(e.clientX - b.left), f(e.clientY - b.top)]; };
+const where = e => { const b = board.getBoundingClientRect(), f = (v, most) => Math.max(0, Math.min(most - 1, Math.floor(v * W / b.width))); return [f(e.clientX - b.left, W), f(e.clientY - b.top, H)]; };
 function mark([x, y]) {
   const n = Math.max(1, Math.abs(x - last[0]), Math.abs(y - last[1]));      // fill in between, if it was a fast drag
   for (let k = 0; k <= n; k++) {
-    const i = Math.round(last[1] + (y - last[1]) * k / n) * N + Math.round(last[0] + (x - last[0]) * k / n);
+    const i = Math.round(last[1] + (y - last[1]) * k / n) * W + Math.round(last[0] + (x - last[0]) * k / n);
     if (cells[i] !== using) { cells[i] = using; waiting.set(i, using); }
   }
   last = [x, y];
@@ -238,7 +244,7 @@ board.onpointerdown = e => {
   board.setPointerCapture(e.pointerId);
   drawing = true;
   last = where(e);
-  using = cells[last[1] * N + last[0]] === ink ? 0 : ink;     // a cell that's already that color goes dark
+  using = cells[last[1] * W + last[0]] === ink ? 0 : ink;     // a cell that's already that color goes dark
   mark(last);
 };
 board.onpointermove = e => { if (drawing) mark(where(e)); };
@@ -250,12 +256,13 @@ $('save').onclick = async () => { await tell({do: 'save'}); await send(); };
 addEventListener('resize', paint);
 $('draw').ontoggle = paint;
 
-for (const [name, what] of Object.entries(SHOWS)) {
+function addShow(name, what) {
   const b = buttons[name] = document.createElement('button');
   b.textContent = name;
   b.onclick = () => send(typeof what === 'string' ? {show: what, speed: 0} : {show: 'custom', rule: what[0], pattern: what[1], speed: 0});
   $('shows').append(b);
 }
+for (const [name, what] of Object.entries(SHOWS)) addShow(name, what);
 for (const name in ZONES) $('zones').add(new Option(name, ZONES[name]));
 $('zones').add(new Option('Somewhere else', ''));
 for (let h = 0; h < 24; h++) for (const id of ['nightstarts', 'nightends']) $(id).add(new Option((h % 12 || 12) + (h < 12 ? ' AM' : ' PM'), h));

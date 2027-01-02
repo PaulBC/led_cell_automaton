@@ -1,4 +1,4 @@
-// Cellular automata on a 64 by 64 LED panel. This is the part for the chip: the panel,
+// Cellular automata on an LED panel, or a few of them together. This is the part for the chip: the panel,
 // Wi-Fi and the time. What it shows is made in shows.h, and chosen in settings.h or on the
 // web page in web.h.
 #include <Arduino.h>
@@ -30,11 +30,13 @@ static void panelBegin() {
   HUB75_I2S_CFG::i2s_pins pins{1,  5,  6,  7,  13, 9,  16, 48, 47, 21, 38, 8,  4,  18};
 #elif defined(M1_REV4)
   HUB75_I2S_CFG::i2s_pins pins{42, 41, 40, 38, 39, 37, 45, 36, 48, 35, 21, 47, 14, 2};
+#elif defined(WAVESHARE)                          // ESP32-S3-RGB-Matrix
+  HUB75_I2S_CFG::i2s_pins pins{4,  5,  6,  7,  15, 16, 18, 8,  3,  42, 9,  40, 2,  41};
 #else
 #error "Say which board this is, as in platformio.ini"
 #endif
-  HUB75_I2S_CFG cfg(W, H, 1, pins);
-  // As in Apollo's own firmware for the M-1: plain shift registers, and the clock the usual way up.
+  HUB75_I2S_CFG cfg(PANEL_ACROSS, PANEL_DOWN, PANEL_COUNT, pins);
+  // As in Apollo's own firmware for the M-1, and for most others: plain shift registers, and the clock the usual way up.
   // If a panel stays dark or its colors are washed out, try cfg.driver = HUB75_I2S_CFG::FM6126A.
   cfg.clkphase = false;
   cfg.double_buff = true;
@@ -51,7 +53,9 @@ static void panelShow(const Cells& c, const uint8_t* colors) {
   panel->clearScreen();
   for (int k = 0; k < c.n; k++) {
     const uint32_t p = palette[colors ? colors[k] - 1 : 0];
-    panel->drawPixelRGB888(c.at[k] % W, c.at[k] / W, p >> 16, p >> 8, p);
+    int x = c.at[k] % W, y = c.at[k] / W;
+    boardToStrip(x, y);
+    panel->drawPixelRGB888(x, y, p >> 16, p >> 8, p);
   }
   panel->flipDMABuffer();
 }
@@ -104,7 +108,7 @@ static std::string useOptions(bool fresh) {
 // Something to draw on. The clock turns into ordinary Life, at the same slow pace.
 static AutomatonShow* edit() {
   if (show->automaton()) return show->automaton();
-  if (!show->cells().n) return nullptr;
+  if (option("show") != "clock" || !show->cells().n) return nullptr;
   static Board b;
   b.cells = show->cells();
   memset(b.color, 1, b.cells.n);
@@ -131,6 +135,9 @@ static void saveBoard() {
 void setup() {
   Serial.begin(115200);
   panelBegin();
+#ifdef EMULATOR
+  describePanels([](const char* s) { Serial.print(s); });
+#endif
   loadOptions();
   const std::string wrong = useOptions(true);
   if (!wrong.empty()) {

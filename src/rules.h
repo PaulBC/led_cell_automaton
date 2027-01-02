@@ -445,7 +445,8 @@ inline std::string readRule(const std::string& text, AnyRule& out) {
   std::string s = squeeze(text);
   const size_t colon = s.find(':');
   if (colon != std::string::npos) {
-    if (s.substr(colon) != ":T64,64" && s.substr(colon) != ":T64") return "The panel is a torus 64 by 64, so the only ending I can use is :T64,64.";
+    const std::string size = std::to_string(W) + "," + std::to_string(H);
+    if (s.substr(colon) != ":T" + size && !(W == H && s.substr(colon) == ":T" + std::to_string(W))) return "The only ending I can use is :T" + size + ", which is the size of this panel.";
     s.resize(colon);
   }
   if (s.empty()) return "There is no rule.";
@@ -507,7 +508,7 @@ inline std::string readPattern(const std::string& text, const AnyRule& rule, Boa
       high = std::max(high, y + 1);
       if (wide > W || high > H) break;
     }
-    if (wide > W || high > H) return "That pattern doesn't fit. The panel is 64 by 64.";
+    if (wide > W || high > H) return "That pattern doesn't fit. The panel is " + std::to_string(W) + " by " + std::to_string(H) + ".";
   }
   if (!out.cells.n) return "The pattern is empty.";
   return "";

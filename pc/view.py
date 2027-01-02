@@ -4,7 +4,9 @@
 Put the program to run after it, and then open http://localhost:8064
 
     python3 pc/view.py                      the firmware, in Espressif's emulator
-    python3 pc/view.py wires                the same, decoded from the signal on the M-1's wires
+    python3 pc/view.py wall                 the same, for two panels one above the other
+    python3 pc/view.py wide                 the same, for three panels side by side, 96 by 64
+    python3 pc/view.py wires                decoded from the signal on the M-1's wires (also wall_wires, wide_wires)
     python3 pc/view.py ./panel --lines      the PC version (add a show, such as weave)
 
 Anything else the program prints goes to this window. Ctrl-C stops both.
@@ -19,7 +21,8 @@ import time
 
 PORT = 8064
 PAGE_PORT = 8065                                     # the panel's own web page, when the firmware is running
-FIRMWARE = {"": "emulator", "wires": "emulator_wires"}
+FIRMWARE = {"": "emulator"}
+FIRMWARE.update({name: "emulator_" + name for name in ("wall", "wide", "wires", "wall_wires", "wide_wires")})
 
 PAGE = rb"""<!DOCTYPE html>
 <html lang="en">
@@ -29,11 +32,12 @@ PAGE = rb"""<!DOCTYPE html>
 <style>
   html, body { height: 100%; margin: 0; background: #0c0a0a; }
   body { display: grid; place-items: center; }
-  canvas { width: min(94vw, 94vh); aspect-ratio: 1; border-radius: 6px; }
+  canvas { border-radius: 6px; }
 </style>
-<canvas id="c" role="img" aria-label="A 64 by 64 panel of lights"></canvas>
+<canvas id="c" role="img" aria-label="The panel's lights"></canvas>
 <script>
-const N = 64, c = document.getElementById('c'), g = c.getContext('2d');
+const c = document.getElementById('c'), g = c.getContext('2d');
+let W = 64, H = 64, panels = [], boxes = true;        // panels: x, y, width, height, quarter turns
 // What each of the three lights in a dot looks like: its edge, its face, its middle, and its glow.
 const LOOKS = [[238,36,16], [255,66,38], [255,138,102], [255,42,20]].map(red => [red, [red[1], red[0], red[1]], [red[2], red[1] + 30, 255]]);
 const sprites = new Map();
@@ -57,20 +61,33 @@ function sprite(r, g, b) {                           // each is a share of the p
 }
 let line = '';
 function dots(draw) {                                // a period is dark, and anything else is rrggbb
-  for (let i = 0, p = 0; i < N * N && p < line.length; i++) {
+  for (let i = 0, p = 0; i < W * H && p < line.length; i++) {
     if (line[p] === '.') { p++; continue; }
     draw(i, ...[0, 2, 4].map(k => (parseInt(line.substr(p + k, 2), 16) / 255) ** 2));
     p += 6;
   }
 }
 function paint() {
-  const n = c.width = c.height = Math.round(c.clientWidth * Math.min(devicePixelRatio || 1, 2)), z = n / (N + 2);
-  g.fillStyle = '#0a0606'; g.fillRect(0, 0, n, n);
+  const dots1 = Math.min(innerWidth * .94 / (W + 2), innerHeight * .94 / (H + 2)), z = dots1 * Math.min(devicePixelRatio || 1, 2);
+  c.style.width = dots1 * (W + 2) + 'px'; c.style.height = dots1 * (H + 2) + 'px';
+  c.width = z * (W + 2); c.height = z * (H + 2);
+  g.fillStyle = '#0a0606'; g.fillRect(0, 0, c.width, c.height);
   g.fillStyle = '#211312';
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { g.beginPath(); g.arc((x + 1.5) * z, (y + 1.5) * z, 0.4 * z, 0, 7); g.fill(); }
-  dots((i, red, green, blue) => g.drawImage(sprite(red, green, blue), (i % N + 0.5) * z, ((i >> 6) + 0.5) * z, 2 * z, 2 * z));
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { g.beginPath(); g.arc((x + 1.5) * z, (y + 1.5) * z, 0.4 * z, 0, 7); g.fill(); }
+  dots((i, red, green, blue) => g.drawImage(sprite(red, green, blue), (i % W + 0.5) * z, (Math.floor(i / W) + 0.5) * z, 2 * z, 2 * z));
+  if (boxes && panels.length > 1) panels.forEach(([x, y, w, h, turn], i) => {
+    g.strokeStyle = g.fillStyle = '#7fa8c9'; g.lineWidth = z * .16;
+    g.strokeRect((x + 1.1) * z, (y + 1.1) * z, (w - .2) * z, (h - .2) * z);
+    // its number, in the corner that is top left on the panel itself, turned the way the panel is
+    const [cx, cy] = [[0, 0], [w, 0], [w, h], [0, h]][turn];
+    g.save(); g.translate((x + 1 + cx) * z, (y + 1 + cy) * z); g.rotate(turn * Math.PI / 2);
+    g.font = `${2.6 * z}px system-ui, sans-serif`; g.textBaseline = 'top'; g.fillText(`${i + 1} \u2191`, .9 * z, .8 * z); g.restore();
+  });
 }
-new EventSource('pictures').onmessage = e => { line = e.data; paint(); };
+const news = new EventSource('pictures');
+news.onmessage = e => { line = e.data; paint(); };
+news.addEventListener('panels', e => { const [w, h, ...rest] = e.data.split(' '); W = +w; H = +h; panels = rest.map(p => p.split(',').map(Number)); paint(); });
+c.onclick = () => { boxes = !boxes; paint(); };      // a click hides the boxes
 addEventListener('resize', paint); paint();
 </script>
 </html>
@@ -78,6 +95,7 @@ addEventListener('resize', paint); paint();
 
 news = threading.Condition()
 latest = [0, ""]                                     # how many pictures so far, and the last one
+layout = []                                          # what PANELS said, as one string
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
@@ -87,12 +105,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.send_header("Content-Type", "text/event-stream")
             self.send_header("Cache-Control", "no-store")
             self.end_headers()
-            seen = 0
+            seen, told = 0, None
             try:
                 while True:
                     with news:
                         news.wait_for(lambda: latest[0] > seen, timeout=10)
                         fresh, (seen, text) = latest[0] > seen, latest
+                        if layout and told != layout[0]:
+                            told = layout[0]
+                            self.wfile.write(f"event: panels\ndata: {told}\n\n".encode())
                     self.wfile.write(f"data: {text}\n\n".encode() if fresh else b": still here\n\n")
                     self.wfile.flush()
             except OSError:
@@ -151,6 +172,9 @@ def main():
             text = raw.decode(errors="replace").rstrip("\r\n")
             if re.fullmatch(r"TIME \d{13}", text):
                 off = compare(int(text[5:]), off)
+                continue
+            if re.fullmatch(r"PANELS [\d ,]+", text):
+                layout[:] = [text[7:]]
                 continue
             found = re.search(r"LIGHT ([.0-9a-f]{4096,})$", text)
             if found:

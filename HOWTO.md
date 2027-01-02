@@ -4,6 +4,8 @@
 
 This is a 64 × 64 panel of red lights (16 cm, or 6.3 inches, on a side, so it suits a desk, but you could hang it on a wall) running Conway's Game of Life. To most people it's a pleasant flicker. But the pattern is a 24-hour clock. It counts the time itself, in debris left behind by gliders, and once you know how, you can read the hour and minute off it.
 
+**Want it bigger?** The same program can run on [32 cm square or 48 by 32](WALL.md), made from two or three larger panels. Do parts 1 and 2 here first. This one is easier, because it comes as a matched pair.
+
 You can see it working before you spend anything. First it runs on your computer, then the real program runs on a simulated chip, and only then do you buy the panel.
 
 > **This is a draft.** Parts 1 and 2 work: on January 1, 2027, the program ran in the emulator on Ubuntu under Windows, and showed the right time to the second. So does the pretend panel. Parts 3 to 5 are from the makers' instructions, and nobody has loaded this onto a real panel yet.
