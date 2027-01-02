@@ -2,7 +2,7 @@
 #pragma once
 #include <stdio.h>
 #include <string>
-#include "../ca/cells.h"
+#include "../ca/board.h"
 
 // Where a panel goes: its top left corner on the board, and how many quarter turns clockwise it has been
 // given, seen from the front.
@@ -11,7 +11,7 @@ struct Panel { int x, y, turn; };
 constexpr int MAX_PANELS = 4;
 
 // The arrangements to choose from. To add one, add a line. The board can't be bigger than MAX_W by MAX_H,
-// in ca/cells.h, and the clock and the weave need patterns for its size.
+// in ca/grid.h, and the clock and the weave need patterns for its size.
 //
 // The places are in the order that the data cable goes through them. Turning every other panel brings
 // the end of one next to the start of the next, so that short cables reach.

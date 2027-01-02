@@ -71,12 +71,9 @@ static std::string useOptions(bool fresh) {
 // Something to draw on. The clock turns into ordinary Life, at the same slow pace.
 static AutomatonShow* edit() {
   if (show->automaton()) return show->automaton();
-  if (option("show") != "clock" || !show->cells().n) return nullptr;
-  Board b;
-  b.cells = show->cells();
-  std::fill_n(b.color.begin(), b.cells.n, 1);
+  if (option("show") != "clock" || !show->board().count()) return nullptr;
   auto* life = new AutomatonShow([] { return esp_random(); });
-  life->load("B3/S23", writePattern(b, ""), 1);
+  life->load("B3/S23", writePattern(show->board(), ""), 1);
   delete show;
   show = life;
   wasClock = true;
@@ -154,5 +151,5 @@ void loop() {
   static int brightness = -1;
   const int b = number(isNight(now) ? "night" : "day");
   if (b != brightness) display::brightness(brightness = b);
-  display::show(show->cells(), show->colors(), palette);
+  display::show(show->board(), palette);
 }

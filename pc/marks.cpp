@@ -4,29 +4,31 @@
 #include <string>
 #include "../src/clock/clock.h"
 
-static std::string rle(const Cells& c) {
+static std::string rle(const Board& b) {
   std::string s;
   auto put = [&](int n, char what) { if (n > 1) s += std::to_string(n); if (n) s += what; };
-  int x = 0, y = 0;
-  for (int k = 0, run; k < c.n; k += run) {
-    if (c.at[k] / W > y) { put(c.at[k] / W - y, '$'); y = c.at[k] / W; x = 0; }
-    for (run = 1; k + run < c.n && c.at[k + run] == c.at[k] + run && c.at[k + run] / W == y; run++) {}
-    put(c.at[k] % W - x, 'b');
+  int x = 0, y = 0, run = 0;
+  b.forEach([&](int cx, int cy, int) {
+    if (run && cy == y && cx == x) { run++; x++; return; }
     put(run, 'o');
-    x = c.at[k] % W + run;
-  }
+    if (cy > y) { put(cy - y, '$'); y = cy; x = 0; }
+    put(cx - x, 'b');
+    x = cx + 1;
+    run = 1;
+  });
+  put(run, 'o');
   return s + "!";
 }
 
 static void marksFor(int w, int h) {
   setBoard(w, h);
   LifeClock clock;
-  Cells last, change;
+  Board last, change;
   printf("\nstatic const char* const MARKS_%dx%d[%d] = {\n", w, h, DAY / MARK);
   for (int k = 0; k < DAY / MARK; k++) {
-    difference(clock.cells(), last, change);
+    for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) change.set(x, y, clock.board().get(x, y) != last.get(x, y));
     printf("  \"%s\",\n", rle(change).c_str());
-    last = clock.cells();
+    last = clock.board();
     for (int i = 0; i < MARK; i++) clock.tick();
   }
   printf("};\n");

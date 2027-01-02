@@ -6,7 +6,7 @@
 //   M15,14,13,3,11,5,6,1,7,9,10,2,12,4,8,0     2 by 2 blocks, which is Critters
 //   a whole .rule file, with its @TABLE or @TREE section, to 5 states
 #pragma once
-#include "rules.h"
+#include "board.h"
 
 namespace reading {
 
@@ -328,7 +328,7 @@ inline std::string readPattern(const std::string& text, const AnyRule& rule, Boa
       const int state = c == 'o' ? 1 : c >= 'A' && c <= 'X' ? c - 'A' + 1 : 0;
       if (!state) return std::string("I don't know what ") + c + " means in the pattern. It should be RLE, as Golly copies it.";
       if (state > most) return std::string("The pattern has ") + c + " in it, which is state " + std::to_string(state) + ", and this rule " + (most > 1 ? "only goes up to " + std::to_string(most) : "has just one") + ".";
-      if (pass) for (int i = 0; i < m; i++) out.add(left + x + i, top + y, state);
+      if (pass) for (int i = 0; i < m; i++) out.set(left + x + i, top + y, state);
       x += m;
       wide = std::max(wide, x);
       high = std::max(high, y + 1);
@@ -336,7 +336,7 @@ inline std::string readPattern(const std::string& text, const AnyRule& rule, Boa
     }
     if (wide > W || high > H) return "That pattern doesn't fit. The panel is " + std::to_string(W) + " by " + std::to_string(H) + ".";
   }
-  if (!out.cells.n) return "The pattern is empty.";
+  if (!out.count()) return "The pattern is empty.";
   return "";
 }
 
@@ -344,14 +344,16 @@ inline std::string readPattern(const std::string& text, const AnyRule& rule, Boa
 inline std::string writePattern(const Board& b, const std::string& ruleName) {
   std::string s = "x = " + std::to_string(W) + ", y = " + std::to_string(H) + (ruleName.empty() ? "" : ", rule = " + ruleName) + "\n";
   auto put = [&](int n, char what) { if (n > 1) s += std::to_string(n); if (n > 0) s += what; };
-  int x = 0, y = 0;
-  for (int k = 0, run; k < b.cells.n; k += run) {
-    const int at = b.cells.at[k];
-    if (at / W > y) { put(at / W - y, '$'); y = at / W; x = 0; }
-    for (run = 1; k + run < b.cells.n && b.cells.at[k + run] == at + run && (at + run) / W == y && b.color[k + run] == b.color[k]; run++) {}
-    put(at % W - x, '.');
-    put(run, 'A' + b.color[k] - 1);
-    x = at % W + run;
-  }
+  int x = 0, y = 0, run = 0, color = 0;          // where the run ends, how long it is, and its color
+  b.forEach([&](int cx, int cy, int c) {
+    if (run && cy == y && cx == x && c == color) { run++; x++; return; }
+    put(run, 'A' + color - 1);
+    if (cy > y) { put(cy - y, '$'); y = cy; x = 0; }
+    put(cx - x, '.');
+    x = cx + 1;
+    run = 1;
+    color = c;
+  });
+  put(run, 'A' + color - 1);
   return s + "!";
 }

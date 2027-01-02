@@ -1,6 +1,6 @@
 // The Life clock, for each size of board. They read in the same way, but the boxes are in other places.
 #pragma once
-#include "../ca/cells.h"
+#include "../ca/board.h"
 #include "marks.h"
 
 struct ClockPattern {

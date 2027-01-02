@@ -18,8 +18,7 @@ class Show {
   virtual bool update(uint32_t ms, time_t now) = 0;
   virtual AutomatonShow* automaton() { return nullptr; }             // itself, if it can be drawn on
   virtual void speed(float) {}                    // generations a second, or 0 for its own
-  virtual const Cells& cells() const = 0;
-  virtual const uint8_t* colors() const { return nullptr; }          // 1 to 4 for each cell, or null if they're all 1
+  virtual const Board& board() const = 0;
 };
 
 // ---- The Life clock, one generation a second, kept in step with the time ----
@@ -42,11 +41,11 @@ class ClockShow : public Show {
     dark = false;
     return started = true;
   }
-  const Cells& cells() const override { return dark ? none : clock.cells(); }
+  const Board& board() const override { return dark ? none : clock.board(); }
 
  private:
   LifeClock clock;
-  const Cells none{0};
+  const Board none;
   time_t last = 0;
   bool started = false, dark = false;
 };
@@ -103,39 +102,26 @@ class AutomatonShow : public Show {
   void clear() { now->clear(); generation = 0; changed(); }
   int mostColors() const { return rule.kind == AnyRule::MANY ? rule.states - 1 : rule.kind == AnyRule::TWO ? STATES - 1 : 1; }
   void draw(int at, int color) {                  // 0 is dark
-    Cells& c = now->cells;
     if (at < 0 || at >= W * H || color < 0 || color > mostColors()) return;
-    const int k = std::lower_bound(c.at.begin(), c.at.begin() + c.n, at) - c.at.begin();
-    const bool there = k < c.n && c.at[k] == at;
-    const int after = c.n - k - (there && !color);
-    if (!color && !there) return;
-    if (!color || !there) {                       // close up the gap, or make one
-      const int from = color ? k : k + 1, to = color ? k + 1 : k;
-      memmove(c.at.data() + to, c.at.data() + from, after * sizeof c.at[0]);
-      memmove(now->color.data() + to, now->color.data() + from, after);
-      c.n += color ? 1 : -1;
-    }
-    if (color) { c.at[k] = at; now->color[k] = color; }
+    now->set(at % W, at / W, color);
     changed();
   }
-  const Board& board() const { return *now; }
+  const Board& board() const override { return *now; }
   const std::string& ruleText() const { return ruleText_; }
   // A block rule's blocks are in a different place in odd generations, so only an even one can be saved
   void makeEven() { if (rule.kind == AnyRule::BLOCKS && generation & 1) { advance(); changed(); } }
 
   void speed(float perSecond) override { wait = 1000 / (perSecond > 0 ? perSecond : rule.kind == AnyRule::BLOCKS ? 16 : 10); }
-  const Cells& cells() const override { return now->cells; }
-  const uint8_t* colors() const override { return now->color.data(); }
 
  private:
   void advance() { rule.step(*now, *next, generation++); std::swap(now, next); }
   void changed() { drawn = true; again = settled = false; }
   void scatter() {
-    const int edge = square ? W / 2 - 8 : 0, percent = square ? 50 : 30;
+    const int left = square ? W / 2 - 8 : 0, top = square ? H / 2 - 8 : 0, percent = square ? 50 : 30;
     now->clear();
-    for (int y = edge; y < H - edge; y++) for (int x = edge; x < W - edge; x++)
-      if (random() % 100 < uint32_t(percent)) now->add(x, y, 1 + random() % colors_);
-    marked.cells.n = -1;
+    for (int y = top; y < H - top; y++) for (int x = left; x < W - left; x++)
+      if (random() % 100 < uint32_t(percent)) now->set(x, y, 1 + random() % colors_);
+    marked.clear();
     generation = held = 0;
     settled = false;
   }

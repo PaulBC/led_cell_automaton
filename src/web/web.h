@@ -112,8 +112,6 @@ class Web {
     Show* show = program.showing();
     AutomatonShow* a = show->automaton();
     std::string s = std::to_string(picture) + (!a ? " clock " : a->isStopped() ? " stop " : " go ") + std::to_string(a ? a->mostColors() : STATES - 1) + "\n";
-    const Cells& c = show->cells();
-    const uint8_t* colors = show->colors();
     int run = 0;
     char last = 0;
     auto put = [&](char what, int n) {
@@ -124,11 +122,11 @@ class Web {
       run = n;
     };
     int at = 0;
-    for (int k = 0; k < c.n; k++) {
-      if (c.at[k] > at) put('.', c.at[k] - at);
-      put(colors ? 'A' + colors[k] - 1 : 'A', 1);
-      at = c.at[k] + 1;
-    }
+    show->board().forEach([&](int x, int y, int color) {
+      if (y * W + x > at) put('.', y * W + x - at);
+      put('A' + color - 1, 1);
+      at = y * W + x + 1;
+    });
     if (at < W * H) put('.', W * H - at);
     put(0, 0);
     server.send(200, "text/plain", s.c_str());
