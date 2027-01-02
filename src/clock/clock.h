@@ -1,12 +1,10 @@
 // The Life clock: which generation shows which time, and how to get there.
 #pragma once
-#include "cells.h"
-#include "marks.h"
 #include "pattern.h"
 
 constexpr int DAY = 86400;                        // the pattern's period, in generations and in seconds
 
-constexpr int MARK = 600;                         // how far apart the ones in marks.h are
+constexpr int MARK = 600;                         // how far apart the saved ones are
 
 // The cells that are in one and not in the other
 inline void difference(const Cells& a, const Cells& b, Cells& out) {
@@ -15,10 +13,10 @@ inline void difference(const Cells& a, const Cells& b, Cells& out) {
 
 class LifeClock {
  public:
-  LifeClock() : rule(lifeLike("B3/S23")) { restart(); }
-  void restart() { readRLE(CLOCK_RLE, *now); generation = 0; }
+  LifeClock() : pattern(clockPattern()), rule(lifeLike("B3/S23")) { restart(); }
+  void restart() { readRLE(pattern.rle, *now); generation = 0; }
 
-  static int generationAt(int secondOfDay) { return (secondOfDay + DAY - CLOCK_START) % DAY; }
+  int generationAt(int secondOfDay) const { return (secondOfDay + DAY - pattern.start) % DAY; }
 
   // How many generations to run to show this time. If the clock is ahead by up to
   // two minutes, as when a slow correction arrives, it is 0: wait for the time to
@@ -35,7 +33,7 @@ class LifeClock {
     now->n = 0;
     for (generation = 0; generation <= there; generation += MARK) {
       static Cells change;
-      readRLE(CLOCK_MARKS[generation / MARK], change);
+      readRLE(pattern.marks[generation / MARK], change);
       difference(*now, change, *next);
       std::swap(now, next);
     }
@@ -50,6 +48,7 @@ class LifeClock {
   int generation = 0;
 
  private:
+  const ClockPattern& pattern;
   Rule rule;
   Cells one, two;
   Cells *now = &one, *next = &two;

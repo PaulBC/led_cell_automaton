@@ -15,6 +15,7 @@ static Option options[] = {
   {"color1", COLOR1}, {"color2", COLOR2}, {"color3", COLOR3}, {"color4", COLOR4},
   {"day", TEXT_OF(DAY_BRIGHTNESS)}, {"night", TEXT_OF(NIGHT_BRIGHTNESS)},
   {"nightstarts", TEXT_OF(NIGHT_STARTS)}, {"nightends", TEXT_OF(NIGHT_ENDS)}, {"zone", TIME_ZONE},
+  {"layout", LAYOUT}, {"order", ""},              // see display/panels.h
 };
 
 inline std::string& option(const char* name) {

@@ -4,6 +4,8 @@
 
 This is a 64 × 64 panel of red lights (16 cm, or 6.3 inches, on a side, so it suits a desk, but you could hang it on a wall) running Conway's Game of Life. To most people it's a pleasant flicker. But the pattern is a 24-hour clock. It counts the time itself, in debris left behind by gliders, and once you know how, you can read the hour and minute off it.
 
+**Want it bigger?** The same program can run on [32 cm square or 48 by 32](WALL.md), made from two or three larger panels. Do parts 1 and 2 here first. This one is easier, because it comes as a matched pair.
+
 You can see it working before you spend anything. First it runs on your computer, then the real program runs on a simulated chip, and only then do you buy the panel.
 
 > **This is a draft.** Parts 1 and 2 work: on January 1, 2027, the program ran in the emulator on Ubuntu under Windows, and showed the right time to the second. So does the pretend panel. Parts 3 to 5 are from the makers' instructions, and nobody has loaded this onto a real panel yet.
@@ -84,8 +86,8 @@ You don't need this to see the clock working. It's for when you've changed the w
 So far the program has handed its picture straight to the browser. On the real thing, a panel library turns the picture into signals for 14 wires, and the panel turns them back into light. This runs the real library, and a pretend panel that decodes what it produces:
 
 ```sh
-pio run -e emulator_wires
-python3 pc/view.py wires
+pio run -e emulator_wires_m1
+python3 pc/view.py wires m1
 ```
 
 It should look the same in the browser. If two wires were swapped or a row were wrong, you would see it. The shell says whether every wire has a signal, and how many times a second the lights would be refreshed. It's a lot of work for the emulator, so **the clock may run slow**, and the shell says by how much. The real chip has hardware for this part.
@@ -153,7 +155,7 @@ On Windows, Ubuntu can't see the USB port without extra setup, so build it there
 |---|---|
 | Dark for more than two minutes | Check the Wi-Fi name and password, and that the network is 2.4 GHz. To see whether the panel works at all, choose the Critters weave on the web page. If you can't reach that, set `SHOW` to `"weave"` in `src/settings.h` and load it again. That one doesn't need the time. |
 | Half the panel, or a scramble | Check the revision on the board, and that you built for that one. |
-| Dark, even with the weave, or washed-out colors | The panel may have a different kind of chip on it. There's a note about that in `src/main.cpp`, next to `cfg.clkphase`. |
+| Dark, even with the weave, or washed-out colors | The panel may have a different kind of chip on it. There's a note about that in `src/display/display.h`, next to `cfg.clkphase`. |
 | Stray lines | Press the controller firmly onto the panel again. |
 | The wrong hour | Check the time zone on the web page. |
 | You want the original software back | Apollo's [instructions](https://wiki.apolloautomation.com/products/m1/troubleshooting/m1-reflash/) put it back from a web browser. |

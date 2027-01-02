@@ -1,12 +1,13 @@
 // The panel in a terminal window.   g++ -O2 -std=c++17 -o panel pc/panel.cpp && ./panel
 //
 //   ./panel                        the clock, at this computer's time
-//   ./panel weave                  another show: see src/shows.h
+//   ./panel weave                  another show: see src/shows/shows.h
 //   ./panel B36/S23                a random start with any B/S rule
 //   ./panel weave --speed 60       that many generations a second
 //   ./panel --rule FILE --pattern FILE     your own. The rule can be a Golly .rule file, or left out
 //                                  if the pattern's RLE names an ordinary one
 //   ./panel --at 23:59:50          the clock, as if it were that time now
+//   ./panel --layout three         a display made of other panels: see src/display/panels.h
 //   ./panel --once                 draw one picture and stop
 //   ./panel --lines                write lines for pc/view.py, which shows them in a browser
 #include <stdio.h>
@@ -17,8 +18,9 @@
 #include <random>
 #include <string>
 #include <thread>
-#include "../src/shows.h"
-#include "../src/text.h"
+#include "../src/display/panel_test.h"
+#include "../src/display/text.h"
+#include "../src/shows/shows.h"
 
 static uint32_t randomNumber() {
   static std::mt19937 source{std::random_device{}()};
@@ -45,12 +47,14 @@ int main(int argc, char** argv) {
     else if (a == "--speed" && value) speed = atof(argv[++i]);
     else if (a == "--rule" && value) { rule = contents(argv[++i]); name = "custom"; }
     else if (a == "--pattern" && value) { pattern = contents(argv[++i]); name = "custom"; }
+    else if (a == "--layout" && value) { if (!useLayout(argv[++i])) { fprintf(stderr, "The layouts are one, two and three.\n"); return 1; } }
     else if (a[0] != '-') name = argv[i];
-    else { fprintf(stderr, "I don't know %s. The choices are --at, --speed, --rule, --pattern, --once and --lines.\n", argv[i]); return 1; }
+    else { fprintf(stderr, "I don't know %s. The choices are --at, --speed, --rule, --pattern, --layout, --once and --lines.\n", argv[i]); return 1; }
   }
   std::string wrong;
-  Show* show = makeShow(name, rule, pattern, randomNumber, speed, wrong);
-  if (!show) { fprintf(stderr, "%s\nThe shows are " SHOW_NAMES ".\n", wrong.c_str()); return 1; }
+  Show* show = name == "panels" ? new PanelTest : makeShow(name, rule, pattern, randomNumber, speed, wrong);
+  if (!show) { fprintf(stderr, "%s\nThe shows are panels, " SHOW_NAMES ".\n", wrong.c_str()); return 1; }
+  if (lines) describePanels([](const char* s) { fputs(s, stdout); });
   const uint32_t palette[4] = {0xff0000, 0x00ff00, 0xffa000, 0x0060ff};
 
   // For the clock, --at starts at another time, and --speed makes time itself go faster

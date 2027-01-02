@@ -1,14 +1,13 @@
 // What the panel can run. Each one is a Show, and makeShow finds it by name.
 //
 // Apart from the clock, a show is a rule, a pattern to start from and a speed, and the first
-// two are text (see rules.h). To add one, give it a line in the list at the end.
+// two are text (see ca/read.h). To add one, give it a line in the list at the end.
 #pragma once
 #include <string.h>
 #include <time.h>
-#include "cells.h"
-#include "clock.h"
-#include "pattern.h"
-#include "rules.h"
+#include "../clock/clock.h"
+#include "../ca/read.h"
+#include "patterns.h"
 
 class AutomatonShow;
 class Show {
@@ -163,7 +162,7 @@ inline Show* makeShow(const std::string& name, const std::string& rule, const st
   wrong.clear();
   if (name == "clock") return new ClockShow;
   auto* show = new AutomatonShow(random);
-  if (name == "weave") wrong = show->load(CRITTERS, WEAVE_RLE, perSecond);
+  if (name == "weave") wrong = show->load(CRITTERS, W == 96 ? WEAVE_96x64 : WEAVE_64x64, perSecond);
   else if (name == "square") wrong = show->load(CRITTERS, "square", perSecond);
   else if (name == "custom") wrong = show->load(rule, pattern, perSecond);
   else wrong = show->load(name, "random", perSecond);

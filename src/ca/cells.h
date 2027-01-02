@@ -8,11 +8,14 @@
 #include <stdint.h>
 #include <string.h>
 
-constexpr int W = 64, H = 64;                     // both even, and W at most 250
+// The board is W by H. That's set once, before anything else is made, and not changed after that.
+constexpr int MAX_W = 96, MAX_H = 64, MAX_CELLS = MAX_W * MAX_H;      // all even, and MAX_W at most 250
+inline int W = 64, H = 64;
+inline void setBoard(int w, int h) { W = w; H = h; }
 
 struct Cells {
   int n = 0;
-  uint16_t at[W * H];                             // y * W + x, in increasing order
+  uint16_t at[MAX_CELLS];                         // y * W + x, in increasing order
   void add(int x, int y) { at[n++] = y * W + x; }
   void sort() { std::sort(at, at + n); }
   bool operator==(const Cells& b) const { return n == b.n && !memcmp(at, b.at, n * sizeof at[0]); }
@@ -46,7 +49,7 @@ inline Rule lifeLike(const char* text) {
 // One row of the list, moved one column right, with a copy of each end cell past the
 // other end so that the edges join up. It finishes with a column that is never reached.
 struct RowReader {
-  uint8_t x[W + 3];
+  uint8_t x[MAX_W + 3];
   int i = 0;
   void load(const Cells& c, int from, int to) {
     int n = 0;
@@ -62,7 +65,7 @@ struct RowReader {
 
 // Slide a 3 by 3 window along three rows at a time, skipping the empty stretches.
 inline void step(const Cells& a, Cells& b, const Rule& rule) {
-  static int start[H + 1];
+  static int start[MAX_H + 1];
   for (int y = 0, k = 0; y <= H; y++) {
     while (k < a.n && a.at[k] < y * W) k++;
     start[y] = k;
@@ -109,7 +112,7 @@ inline BlockRule critters() {
 
 inline void step(const Cells& a, Cells& b, const BlockRule& rule, uint32_t generation) {
   const int odd = generation & 1;
-  static uint8_t block[H / 2][W / 2];
+  static uint8_t block[MAX_H / 2][MAX_W / 2];
   memset(block, 0, sizeof block);
   for (int k = 0; k < a.n; k++) {
     const int x = (a.at[k] % W + W - odd) % W, y = (a.at[k] / W + H - odd) % H;

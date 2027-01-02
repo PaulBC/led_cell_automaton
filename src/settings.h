@@ -2,7 +2,14 @@
 // what you chose there is what counts.
 #pragma once
 
-// What to run: "clock", "weave", "square", or a rule such as "B3/S23". See shows.h.
+// How the display is put together: "one", "two" or "three". See display/panels.h.
+#ifdef WAVESHARE
+#define LAYOUT "two"
+#else
+#define LAYOUT "one"
+#endif
+
+// What to run: "clock", "weave", "square", or a rule such as "B3/S23". See shows/shows.h.
 #define SHOW "clock"
 #define SPEED 0                                   // generations a second, or 0 for its own. The clock ignores it.
 
