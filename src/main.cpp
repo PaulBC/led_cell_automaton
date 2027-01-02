@@ -3,7 +3,7 @@
 //
 //   options.h     what has been chosen, kept in flash memory
 //   web/          the web page where it's chosen
-//   shows/        what can be shown, which is made from clock/ and life/
+//   shows/        what can be shown, which is made from clock/ and ca/
 //   display/      the lights
 #include <Arduino.h>
 #include <WiFi.h>

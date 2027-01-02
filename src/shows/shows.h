@@ -1,7 +1,7 @@
 // What the panel can run. Each one is a Show, and makeShow finds it by name.
 //
 // Apart from the clock, a show is a rule, a pattern to start from and a speed, and the first
-// two are text (see life/read.h). To add one, give it a line in the list at the end.
+// two are text (see ca/read.h). To add one, give it a line in the list at the end.
 #pragma once
 #include <string.h>
 #include <time.h>
