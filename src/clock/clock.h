@@ -8,7 +8,8 @@ constexpr int MARK = 600;                         // how far apart the saved one
 
 // The cells that are in one and not in the other
 inline void difference(const Cells& a, const Cells& b, Cells& out) {
-  out.n = std::set_symmetric_difference(a.at, a.at + a.n, b.at, b.at + b.n, out.at) - out.at;
+  const auto p = a.at.begin(), q = b.at.begin();
+  out.n = std::set_symmetric_difference(p, p + a.n, q, q + b.n, out.at.begin()) - out.at.begin();
 }
 
 class LifeClock {
@@ -31,8 +32,8 @@ class LifeClock {
     const int there = generationAt(secondOfDay);
     if (behind(secondOfDay, true) <= there % MARK) return;
     now->n = 0;
+    Cells change;
     for (generation = 0; generation <= there; generation += MARK) {
-      static Cells change;
       readRLE(pattern.marks[generation / MARK], change);
       difference(*now, change, *next);
       std::swap(now, next);

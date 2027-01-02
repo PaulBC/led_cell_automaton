@@ -46,7 +46,7 @@ class ClockShow : public Show {
 
  private:
   LifeClock clock;
-  Cells none;
+  const Cells none{0};
   time_t last = 0;
   bool started = false, dark = false;
 };
@@ -105,14 +105,14 @@ class AutomatonShow : public Show {
   void draw(int at, int color) {                  // 0 is dark
     Cells& c = now->cells;
     if (at < 0 || at >= W * H || color < 0 || color > mostColors()) return;
-    const int k = std::lower_bound(c.at, c.at + c.n, at) - c.at;
+    const int k = std::lower_bound(c.at.begin(), c.at.begin() + c.n, at) - c.at.begin();
     const bool there = k < c.n && c.at[k] == at;
     const int after = c.n - k - (there && !color);
     if (!color && !there) return;
     if (!color || !there) {                       // close up the gap, or make one
       const int from = color ? k : k + 1, to = color ? k + 1 : k;
-      memmove(c.at + to, c.at + from, after * sizeof c.at[0]);
-      memmove(now->color + to, now->color + from, after);
+      memmove(c.at.data() + to, c.at.data() + from, after * sizeof c.at[0]);
+      memmove(now->color.data() + to, now->color.data() + from, after);
       c.n += color ? 1 : -1;
     }
     if (color) { c.at[k] = at; now->color[k] = color; }
@@ -125,7 +125,7 @@ class AutomatonShow : public Show {
 
   void speed(float perSecond) override { wait = 1000 / (perSecond > 0 ? perSecond : rule.kind == AnyRule::BLOCKS ? 16 : 10); }
   const Cells& cells() const override { return now->cells; }
-  const uint8_t* colors() const override { return now->color; }
+  const uint8_t* colors() const override { return now->color.data(); }
 
  private:
   void advance() { rule.step(*now, *next, generation++); std::swap(now, next); }

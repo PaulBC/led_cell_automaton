@@ -12,8 +12,7 @@ class PanelTest : public Show {
  public:
   PanelTest() {
     static const char* const digits[] = {"010110010010010010111", "111001001111100100111", "111001001111001001111", "101101101111001001001"};
-    static uint8_t g[MAX_H][MAX_W];
-    memset(g, 0, sizeof g);
+    std::vector<std::vector<uint8_t>> g(H, std::vector<uint8_t>(W));
     for (int i = 0; i < layout->count; i++) {
       const Panel& p = layout->places[i];
       const int left = p.x + wideOf(p) / 2 - 14, top = p.y + highOf(p) / 2 - 10, c = i % 4 + 1;
@@ -26,7 +25,7 @@ class PanelTest : public Show {
   }
   bool update(uint32_t, time_t) override { return !shown && (shown = true); }
   const Cells& cells() const override { return board.cells; }
-  const uint8_t* colors() const override { return board.color; }
+  const uint8_t* colors() const override { return board.color.data(); }
 
  private:
   Board board;

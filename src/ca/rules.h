@@ -14,10 +14,10 @@ constexpr int STATES = 5;
 
 struct Board {
   Cells cells;
-  uint8_t color[MAX_CELLS];                       // for each cell in the list, 1 to 4
+  std::vector<uint8_t> color = std::vector<uint8_t>(W * H);        // for each cell in the list, 1 to 4
   void clear() { cells.n = 0; }
   void add(int x, int y, int c) { color[cells.n] = c; cells.add(x, y); }
-  bool operator==(const Board& b) const { return cells == b.cells && !memcmp(color, b.color, cells.n); }
+  bool operator==(const Board& b) const { return cells == b.cells && std::equal(color.begin(), color.begin() + cells.n, b.color.begin()); }
 };
 
 // ---- Rules with more than two states ----
@@ -152,15 +152,17 @@ struct AnyRule {
     if (kind == BLOCKS || (kind == TWO && plain)) {
       if (kind == TWO) ::step(a.cells, b.cells, two);
       else ::step(a.cells, b.cells, blocks, generation);
-      memset(b.color, 1, b.cells.n);
+      std::fill_n(b.color.begin(), b.cells.n, 1);
       return;
     }
-    static uint8_t g[MAX_H + 2][MAX_W + 2];              // with a copy of each edge past the opposite one
-    memset(g, 0, sizeof g);
+    using Row = uint8_t[MAX_W + 2];
+    static std::vector<uint8_t> room;             // kept from one step to the next, but not made until it's needed
+    room.assign((H + 2) * sizeof(Row), 0);
+    Row* g = reinterpret_cast<Row*>(room.data());        // with a copy of each edge past the opposite one
     for (int k = 0; k < a.cells.n; k++) g[a.cells.at[k] / W + 1][a.cells.at[k] % W + 1] = a.color[k];
     memcpy(g[0], g[H], W + 2);
     memcpy(g[H + 1], g[1], W + 2);
-    for (auto& row : g) { row[0] = row[W]; row[W + 1] = row[1]; }
+    for (int y = 0; y < H + 2; y++) { g[y][0] = g[y][W]; g[y][W + 1] = g[y][1]; }
     InheritRule inherit;
     if (kind == TWO) inherit.rule = two;
     StatesRule& rule = kind == TWO ? inherit : *many;

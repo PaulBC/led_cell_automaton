@@ -7,18 +7,22 @@
 #include <algorithm>
 #include <stdint.h>
 #include <string.h>
+#include <vector>
 
 // The board is W by H. That's set once, before anything else is made, and not changed after that.
-constexpr int MAX_W = 96, MAX_H = 64, MAX_CELLS = MAX_W * MAX_H;      // all even, and MAX_W at most 250
+constexpr int MAX_W = 96, MAX_H = 64;               // both even, and MAX_W at most 250
 inline int W = 64, H = 64;
 inline void setBoard(int w, int h) { W = w; H = h; }
 
+// There's room for every cell of the board to be live. The chip is short of memory, and Wi-Fi needs a
+// lot of it, so keep few of these, and don't make them static.
 struct Cells {
   int n = 0;
-  uint16_t at[MAX_CELLS];                         // y * W + x, in increasing order
+  std::vector<uint16_t> at;                       // y * W + x, in increasing order. Only the first n count.
+  explicit Cells(int room = W * H) : at(room) {}
   void add(int x, int y) { at[n++] = y * W + x; }
-  void sort() { std::sort(at, at + n); }
-  bool operator==(const Cells& b) const { return n == b.n && !memcmp(at, b.at, n * sizeof at[0]); }
+  void sort() { std::sort(at.begin(), at.begin() + n); }
+  bool operator==(const Cells& b) const { return n == b.n && std::equal(at.begin(), at.begin() + n, b.at.begin()); }
 };
 
 // ---- Rules that look at a cell and its eight neighbors ----

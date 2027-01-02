@@ -2,6 +2,7 @@
 #pragma once
 #include <math.h>
 #include <stdio.h>
+#include <string>
 #include "../ca/cells.h"
 
 // A picture for a terminal window. Each character is two cells, one above the other.
@@ -35,7 +36,6 @@ void drawText(const Cells& c, const uint8_t* colors, const uint32_t* palette, Ou
 // with the curve that the panel library uses.
 template <class Out>
 void writeLine(const Cells& c, const uint8_t* colors, const uint32_t* palette, int brightness, Out out) {
-  static char line[6 + 6 * MAX_CELLS + 2];
   char lit[4][7];
   for (int i = 0; i < 4; i++) {
     int level[3];
@@ -45,15 +45,15 @@ void writeLine(const Cells& c, const uint8_t* colors, const uint32_t* palette, i
     }
     snprintf(lit[i], sizeof lit[i], "%02x%02x%02x", level[0], level[1], level[2]);
   }
-  int n = snprintf(line, 7, "LIGHT "), at = 0;
+  std::string line = "LIGHT ";
+  line.reserve(line.size() + W * H + 5 * c.n + 1);
+  int at = 0;
   for (int k = 0; k < c.n; k++) {
-    for (; at < c.at[k]; at++) line[n++] = '.';
-    memcpy(line + n, lit[colors ? colors[k] - 1 : 0], 6);
-    n += 6;
-    at++;
+    line.append(c.at[k] - at, '.');
+    line += lit[colors ? colors[k] - 1 : 0];
+    at = c.at[k] + 1;
   }
-  for (; at < W * H; at++) line[n++] = '.';
-  line[n++] = '\n';
-  line[n] = 0;
-  out(line);
+  line.append(W * H - at, '.');
+  line += '\n';
+  out(line.c_str());
 }

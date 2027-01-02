@@ -18,6 +18,7 @@ static Grid g, h;
 static void testLayout(const Layout& l) {
   printf("\n%s\n", l.title);
   useLayout(l.name);
+  a = b = c = first = Cells();
   std::mt19937 random(1);
   auto soup = [&](int percent) { a.n = 0; for (int i = 0; i < W * H; i++) if (int(random() % 100) < percent) a.at[a.n++] = i; };
 
@@ -102,7 +103,7 @@ static void testLayout(const Layout& l) {
   check("clocks go back: 1:59:59 to 1:00:00", run(at(1, 0, 0)) == DAY - 3599);
 
   // The shows
-  static Cells start;
+  Cells start;
   readRLE(W == 96 ? WEAVE_96x64 : WEAVE_64x64, start);
   a = start;
   uint32_t period = 0;
@@ -146,11 +147,11 @@ static void testLayout(const Layout& l) {
   check("a blank order is the layout's own", arrange("").empty() && panels[0].turn == l.places[0].turn);
 
   // Rules and patterns from text
-  static Board p, q;
+  Board p, q;
   AnyRule rule;
   auto cells = [&](const char* rle) { return readPattern(rle, rule, p).empty(); };
   auto ends = [&](const char* rle, int generations) {       // does p turn into this?
-    static Board want;
+    Board want;
     for (int t = 0; t < generations; t++) { rule.step(p, q, t); std::swap(p, q); }
     return readPattern(rle, rule, want).empty() && p == want;
   };
@@ -171,7 +172,7 @@ static void testLayout(const Layout& l) {
   {
     AutomatonShow show(number);
     wrong = show.load("B3/S23", "random 4", 0);
-    static uint8_t plain[MAX_CELLS], back[MAX_CELLS];
+    static uint8_t plain[MAX_H * MAX_W], back[MAX_H * MAX_W];
     auto spread = [](const Board& b, uint8_t* to) { memset(to, 0, W * H); for (int k = 0; k < b.cells.n; k++) to[b.cells.at[k]] = b.color[k]; };
     spread(show.board(), plain);
     same = true;
@@ -181,7 +182,7 @@ static void testLayout(const Layout& l) {
       plain[at] = color;
       if (i % 1000) continue;
       spread(show.board(), back);
-      same &= !memcmp(plain, back, W * H) && std::is_sorted(show.board().cells.at, show.board().cells.at + show.board().cells.n);
+      same &= !memcmp(plain, back, W * H) && std::is_sorted(show.board().cells.at.begin(), show.board().cells.at.begin() + show.board().cells.n);
     }
     check("200,000 random dots leave the right board", same);
     AnyRule life;

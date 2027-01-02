@@ -72,9 +72,9 @@ static std::string useOptions(bool fresh) {
 static AutomatonShow* edit() {
   if (show->automaton()) return show->automaton();
   if (option("show") != "clock" || !show->cells().n) return nullptr;
-  static Board b;
+  Board b;
   b.cells = show->cells();
-  memset(b.color, 1, b.cells.n);
+  std::fill_n(b.color.begin(), b.cells.n, 1);
   auto* life = new AutomatonShow([] { return esp_random(); });
   life->load("B3/S23", writePattern(b, ""), 1);
   delete show;
@@ -115,13 +115,16 @@ void setup() {
   web.begin({display::about, useOptions, [] { return show; }, edit, saveBoard, [] { return picture; }});
 }
 
-// Every ten seconds until it knows the time, say what it's waiting for, and how much memory is left.
-static void sayWhatsMissing(time_t now) {
+// Every ten seconds until it knows the time, say what it's waiting for, and then that it knows. Also how
+// much memory is left: Wi-Fi needs a lot, and can't start without it.
+static void sayHowItsGoing(time_t now) {
   static uint32_t said = 0;
-  if (now || millis() - said < 10000) return;
+  static bool done = false;
+  if (done || (!now && millis() - said < 10000)) return;
   said = millis();
+  done = now;
   Serial.printf("After %u seconds: %s. Free memory: %u, and the biggest piece is %u.\n", (unsigned)(said / 1000),
-                WiFi.status() == WL_CONNECTED ? "on Wi-Fi, and waiting to hear the time" : "waiting for Wi-Fi",
+                now ? "it knows the time" : WiFi.status() == WL_CONNECTED ? "on Wi-Fi, and waiting to hear the time" : "waiting for Wi-Fi",
                 (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getMaxAllocHeap());
 }
 
@@ -142,7 +145,7 @@ void loop() {
   }
   time_t now = time(nullptr);
   if (now < 1767225600) now = 0;                  // before 2026 means it hasn't heard yet
-  sayWhatsMissing(now);
+  sayHowItsGoing(now);
   static Show* shown = nullptr;
   if (show->update(millis(), now)) shown = show;
   else if (!redraw || shown != show) { delay(2); return; }
