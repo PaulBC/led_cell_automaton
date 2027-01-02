@@ -1,15 +1,13 @@
 // What the panel can run. Each one is a Show, and makeShow finds it by name.
 //
 // Apart from the clock, a show is a rule, a pattern to start from and a speed, and the first
-// two are text (see rules.h). To add one, give it a line in the list at the end.
+// two are text (see life/read.h). To add one, give it a line in the list at the end.
 #pragma once
 #include <string.h>
 #include <time.h>
-#include "cells.h"
-#include "clock.h"
-#include "panels.h"
-#include "pattern.h"
-#include "rules.h"
+#include "../clock/clock.h"
+#include "../life/read.h"
+#include "patterns.h"
 
 class AutomatonShow;
 class Show {
@@ -153,38 +151,9 @@ class AutomatonShow : public Show {
   Board *now = &one, *next = &two;
 };
 
-// ---- A test picture, for putting the display together ----
-//
-// Each panel shows its number, counting from the one the controller is plugged into, and an arrow
-// that should point up. Each has its own color.
-class PanelsShow : public Show {
- public:
-  PanelsShow() {
-    static const char* const digits[] = {"010110010010010010111", "111001001111100100111", "111001001111001001111", "101101101111001001001"};
-    static uint8_t g[H][W];
-    memset(g, 0, sizeof g);
-    for (int i = 0; i < PANEL_COUNT; i++) {
-      const Panel& p = PANELS[i];
-      const int left = p.x + wideOf(p) / 2 - 14, top = p.y + highOf(p) / 2 - 10, c = i % 4 + 1;
-      for (int y = 0; y < 21; y++) for (int x = 0; x < 9; x++) if (digits[i % 4][y / 3 * 3 + x / 3] == '1') g[top + y][left + x] = c;
-      for (int y = 0; y < 21; y++) for (int x = -7; x <= 7; x++) if (y < 8 ? abs(x) <= y : abs(x) <= 1) g[top + y][left + 20 + x] = c;
-      for (int x = 0; x < wideOf(p); x++) g[p.y][p.x + x] = g[p.y + highOf(p) - 1][p.x + x] = c;
-      for (int y = 0; y < highOf(p); y++) g[p.y + y][p.x] = g[p.y + y][p.x + wideOf(p) - 1] = c;
-    }
-    for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) if (g[y][x]) board.add(x, y, g[y][x]);
-  }
-  bool update(uint32_t, time_t) override { return !shown && (shown = true); }
-  const Cells& cells() const override { return board.cells; }
-  const uint8_t* colors() const override { return board.color; }
-
- private:
-  Board board;
-  bool shown = false;
-};
-
 // ---- The list ----
 #define CRITTERS "M15,14,13,3,11,5,6,1,7,9,10,2,12,4,8,0"
-#define SHOW_NAMES "clock, weave, square, panels, custom, or a rule such as B3/S23"
+#define SHOW_NAMES "clock, weave, square, custom, or a rule such as B3/S23"
 
 // perSecond is 0 for each one's own speed. rule and pattern are only for "custom". If something is
 // wrong, this returns nullptr and says what it is.
@@ -192,7 +161,6 @@ inline Show* makeShow(const std::string& name, const std::string& rule, const st
                       uint32_t (*random)(), float perSecond, std::string& wrong) {
   wrong.clear();
   if (name == "clock") return new ClockShow;
-  if (name == "panels") return new PanelsShow;
   auto* show = new AutomatonShow(random);
   if (name == "weave") wrong = show->load(CRITTERS, WEAVE_RLE, perSecond);
   else if (name == "square") wrong = show->load(CRITTERS, "square", perSecond);

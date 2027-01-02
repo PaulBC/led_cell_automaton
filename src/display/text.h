@@ -2,7 +2,7 @@
 #pragma once
 #include <math.h>
 #include <stdio.h>
-#include "cells.h"
+#include "../life/cells.h"
 
 // A picture for a terminal window. Each character is two cells, one above the other.
 // out is called with pieces of text.
@@ -31,7 +31,7 @@ void drawText(const Cells& c, const uint8_t* colors, const uint32_t* palette, Ou
 
 // One line for pc/view.py to read: LIGHT, and then for each dot a period if it's dark, or else
 // its red, green and blue as two hex digits each, where 255 squared is as bright as a dot can be.
-// That is the form src/pretend_panel.h writes. This one works it out from the brightness setting,
+// That is the form pretend_panel.h writes. This one works it out from the brightness setting,
 // with the curve that the panel library uses.
 template <class Out>
 void writeLine(const Cells& c, const uint8_t* colors, const uint32_t* palette, int brightness, Out out) {

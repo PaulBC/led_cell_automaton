@@ -43,7 +43,7 @@ Each panel has two data connectors on the back, one in and one out. Arrows usual
 2. **Connect the data.** The controller goes to the first panel's input. Then run a cable from each panel's output to the next one's input. From the front, the first panel is the top one, or the one on the left.
 3. **Connect the power, with nothing plugged in.** Every panel needs its own power lead, as well as the data cable. **Check plus and minus on every connection before you turn it on. Backwards can ruin a panel.** Follow [Waveshare's instructions](https://docs.waveshare.com/ESP32-S3-RGB-Matrix/Instructions-For-Use) for powering the controller and the panels together.
 
-If you'd rather have them all the same way up, with longer cables, change the list in `src/panels.h` to match.
+If you'd rather have them all the same way up, with longer cables, change the list in `src/display/panels.h` to match.
 
 ## Load it
 
@@ -67,11 +67,11 @@ Open **http://led-ca.local** and press **Check the panels**. You should see what
 
 | What you see | What to do |
 |---|---|
-| An arrow pointing down | That panel is the other way up. Turn it round, or change its `turn` in `src/panels.h`. |
+| An arrow pointing down | That panel is the other way up. Turn it round, or change its `turn` in `src/display/panels.h`. |
 | The numbers in another order | The data cable goes through them in that order. Move the panels, or the cables. |
 | One panel dark, and all those after it | Check the cable into the first dark one: is it from an output to an input? |
 | One panel dark, and the next one fine | Check that one's power. |
-| Lines or a scramble on every panel | They may not be 1/16 scan, or may have another kind of chip. There's a note about that in `src/main.cpp`, next to `cfg.clkphase`. |
+| Lines or a scramble on every panel | They may not be 1/16 scan, or may have another kind of chip. There's a note about that in `src/display/display.h`, next to `cfg.clkphase`. |
 | Flickering, or the board restarting | It may be short of power. Turn the brightness down and see if that helps. |
 
 Then press **Life clock**, and set the time zone and brightness.

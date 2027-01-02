@@ -1,7 +1,7 @@
 // The Life clock: which generation shows which time, and how to get there.
 #pragma once
-#include "cells.h"
-#if PANEL_W == 96
+#include "../life/cells.h"
+#if BOARD_W == 96
 #include "marks_wide.h"
 #else
 #include "marks.h"

@@ -7,11 +7,11 @@
 // change this, and use the "panels" show to check it.
 #pragma once
 #include <stdio.h>
-#include "cells.h"
+#include "../life/cells.h"
 
 struct Panel { int x, y, turn; };
 
-#if PANEL_W == 96                                 // three of 64 by 32, standing on end, side by side
+#if BOARD_W == 96                                 // three of 64 by 32, standing on end, side by side
 constexpr int PANEL_ACROSS = 64, PANEL_DOWN = 32;
 constexpr Panel PANELS[] = {{0, 0, 1}, {32, 0, 3}, {64, 0, 1}};
 #elif defined(TWO_PANELS)                         // two of 64 by 32, one above the other

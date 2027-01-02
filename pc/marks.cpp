@@ -1,9 +1,9 @@
-// Makes src/marks.h and src/marks_wide.h:
-//   g++ -O2 -std=c++17 -o marks pc/marks.cpp && ./marks > /tmp/marks.h && mv /tmp/marks.h src/marks.h
-//   and the same again with -DPANEL_W=96, for src/marks_wide.h
+// Makes src/clock/marks.h and src/clock/marks_wide.h:
+//   g++ -O2 -std=c++17 -o marks pc/marks.cpp && ./marks > /tmp/marks.h && mv /tmp/marks.h src/clock/marks.h
+//   and the same again with -DBOARD_W=96, for src/clock/marks_wide.h
 #include <stdio.h>
 #include <string>
-#include "../src/clock.h"
+#include "../src/clock/clock.h"
 
 static std::string rle(const Cells& c) {
   std::string s;

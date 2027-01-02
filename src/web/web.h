@@ -13,9 +13,9 @@
 #include <ESPmDNS.h>
 #include <iterator>
 #include <WebServer.h>
-#include "options.h"
+#include "../options.h"
+#include "../shows/shows.h"
 #include "page.h"
-#include "shows.h"
 
 // A browser may open a spare connection that says nothing yet. The library deals with one at a time
 // and would wait five seconds for it, so this only hands over those that have something to say.
@@ -51,6 +51,7 @@ class PatientServer : public WebServer {
 class Web {
  public:
   struct Program {                                // what main.cpp does for this
+    int panels;                                   // how many the display is made of
     std::string (*change)(bool fresh);            // use the options, and return what is wrong. fresh: start the show again
     Show* (*showing)();
     AutomatonShow* (*edit)();                     // something to draw on, or null if it can't be done now
@@ -81,11 +82,11 @@ class Web {
 
  private:
   PatientServer server{80};
-  Program program;
+  Program program{};
   bool listening = false;
 
   void send() {
-    std::string s = "{\"size\":\"" + std::to_string(W) + "x" + std::to_string(H) + "\",\"panels\":\"" + std::to_string(PANEL_COUNT) + "\"";
+    std::string s = "{\"size\":\"" + std::to_string(W) + "x" + std::to_string(H) + "\",\"panels\":\"" + std::to_string(program.panels) + "\"";
     for (const Option& o : options) {
       s += std::string(",\"") + o.name + "\":\"";
       for (const char c : o.value) {

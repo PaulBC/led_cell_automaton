@@ -2,7 +2,8 @@
 #include <stdio.h>
 #include <chrono>
 #include <random>
-#include "../src/shows.h"
+#include "../src/display/panels.h"
+#include "../src/shows/shows.h"
 
 static int failed = 0;
 static void check(const char* what, bool ok) { printf("%s  %s\n", ok ? "ok  " : "FAIL", what); failed += !ok; }

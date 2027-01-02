@@ -76,7 +76,7 @@ class PretendPanel {
 // The cable: what the chip's display hardware is sending, and where.
 class PanelCable {
  public:
-  // The wiring of the M-1 Rev6, and of Waveshare's ESP32-S3-RGB-Matrix. This is on purpose not shared with main.cpp, so that
+  // The wiring of the M-1 Rev6, and of Waveshare's ESP32-S3-RGB-Matrix. This is on purpose not shared with boards.h, so that
   // a program with the wrong pins looks wrong.
   enum { CLK = 13, WIRES = 14 };
   static const char* name(int wire) {

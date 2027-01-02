@@ -43,7 +43,7 @@ That draws the clock in a terminal window, at the computer's own time. The windo
 | `./panel weave --speed 60` | 60 generations a second |
 | `./panel --at 23:59:50` | the clock at another time of day |
 | `./panel --speed 60` | the clock, a minute every second |
-| adding `-DPANEL_W=96` to the `g++` line | the wide one, which needs 96 columns |
+| adding `-DBOARD_W=96` to the `g++` line | the wide one, which needs 96 columns |
 | `python3 pc/view.py ./panel --lines` | the same in a browser, as LEDs |
 
 And to run the checks:
@@ -51,6 +51,7 @@ And to run the checks:
 ```sh
 g++ -O2 -std=c++17 -o test pc/test.cpp
 ./test
+python3 pc/layers.py
 ```
 
 ## In the emulator and on the panel
@@ -68,7 +69,7 @@ pio run -e m1_rev6 -t upload       # build and load onto an M-1 (or m1_rev4, whi
 pio run -e wall -t upload          # or onto the Waveshare board with two panels (or wide, with three)
 ```
 
-The emulator has no such panel, so the first build writes each picture to the console, and `pc/view.py` shows them in a browser. The second is an end-to-end test. The real panel library turns each picture into the signal for the wires, in memory, and sets up the chip's display hardware to send it. The emulator doesn't pass that signal on, so `src/pretend_panel.h` reads it from the same memory, looks up which pin each part goes to, and works out which lights would be lit, in what color and how brightly. It knows the board's wiring and how such panels work, and nothing about the program. For the bigger ones, use `emulator_wall` and `wall`, or `emulator_wide` and `wide`, with `_wires` on the end for that test. The browser draws a box round each panel. It can't show electrical trouble, and its clock may run slow.
+The emulator has no such panel, so the first build writes each picture to the console, and `pc/view.py` shows them in a browser. The second is an end-to-end test. The real panel library turns each picture into the signal for the wires, in memory, and sets up the chip's display hardware to send it. The emulator doesn't pass that signal on, so `src/display/pretend_panel.h` reads it from the same memory, looks up which pin each part goes to, and works out which lights would be lit, in what color and how brightly. It knows the board's wiring and how such panels work, and nothing about the program. For the bigger ones, use `emulator_wall` and `wall`, or `emulator_wide` and `wide`, with `_wires` on the end for that test. The browser draws a box round each panel. It can't show electrical trouble, and its clock may run slow.
 
 Your Wi-Fi goes in `src/private.h`, which git ignores, and the rest of what you might change is on the web page. In the emulator that is at http://localhost:8065, and it forgets your choices each time it stops.
 
@@ -89,26 +90,52 @@ A rule that lights up empty space isn't allowed, except for block rules that fla
 
 To try your own on a PC: `./panel --rule FILE --pattern FILE`.
 
-Inside, the board is a list of live cells in row-major order, and a two-state rule is a table. To add a show to the list, give it a line in `makeShow`, at the end of `src/shows.h`.
+## How the code is organized
 
-## Files
+Each folder is one part, and knows only about the ones in the last column. `python3 pc/layers.py` checks that it stays that way.
+
+| In `src/` | What it does | Uses |
+|---|---|---|
+| `life/` | Runs cellular automata on a board of W × H cells. It has no idea there's a display, a clock or a chip. | nothing |
+| `clock/` | The Life clock: which generation shows which time, and how to get there. | `life` |
+| `shows/` | The things that can be shown, and when each one has a new picture. | `life`, `clock` |
+| `display/` | Lights up a list of cells. Only this part knows about panels, which way up they are, and pins. | `life`, for the list |
+| `web/` | The web page, and the server behind it. | `shows`, `options.h` |
+| `main.cpp` | Ties them together, and keeps the time over Wi-Fi. | all of them |
+
+**To change something, look here first:**
+
+| To | Change |
+|---|---|
+| Add a show | `makeShow`, at the end of `shows/shows.h` |
+| Put panels together another way | `display/panels.h` |
+| Use another controller board | its pins in `display/boards.h`, and a build in `platformio.ini` |
+| Use panels with another kind of chip | `begin` in `display/display.h` |
+| Use another size of board | `BOARD_W` in `platformio.ini`. The clock and the weave also need patterns that fit, in `clock/pattern.h` and `shows/patterns.h`. |
+| Change what it starts with | `settings.h` |
+| Add something to the web page | `options.h`, `web/page.h`, and `useOptions` in `main.cpp` |
+
+<details><summary>Every file</summary>
 
 | File | What it is |
 |---|---|
-| `src/cells.h` | The cell list, the two kinds of rule, and the RLE reader. It knows nothing about clocks or panels. |
-| `src/rules.h` | Reads rules and patterns from text, and runs the ones with more than two states. |
-| `src/shows.h` | The shows, and how each one starts. |
-| `src/clock.h` | Which generation of the clock shows which time. |
-| `src/marks.h`, `src/marks_wide.h` | Where the clock is at every ten minutes, so that it never has to run further than that to catch up. Made by `pc/marks.cpp`. |
-| `src/pattern.h` | The clock and the weave, as RLE. |
-| `src/panels.h` | How the display is put together from panels, and which way up each one is. |
-| `src/main.cpp` | The program for the chip: Wi-Fi, the time, the panel. |
-| `src/pretend_panel.h` | A panel for the emulator, which decodes the signal on the wires. |
-| `src/settings.h` | How it starts out: the show, time zone, brightness, night hours, colors. |
-| `src/options.h`, `src/web.h`, `src/page.h` | What can be changed later, the web server, and its page. |
-| `src/text.h` | The board as text, for a terminal or for `pc/view.py`. |
-| `pc/panel.cpp`, `pc/test.cpp` | The panel in a terminal, and the checks. |
-| `pc/view.py` | Shows either program in a browser. |
+| `src/life/cells.h` | The board as a list of cells, a step of a two-state rule or a block rule, and the plain RLE reader |
+| `src/life/rules.h` | Rules with more than two states, and colors |
+| `src/life/read.h` | Turns text into rules and patterns, and says what's wrong with it |
+| `src/clock/clock.h`, `pattern.h` | The clock, and its RLE for each size of board |
+| `src/clock/marks.h`, `marks_wide.h` | Where the clock is at every ten minutes, so that it never has to run further than that to catch up. Made by `pc/marks.cpp`. |
+| `src/shows/shows.h`, `patterns.h` | The shows, and the weave's RLE |
+| `src/display/display.h` | What the rest of the program uses: `begin`, `brightness` and `show` |
+| `src/display/panels.h`, `boards.h` | How the panels are put together, and each board's pins |
+| `src/display/panel_test.h` | The test picture with a number and an arrow on each panel |
+| `src/display/pretend_panel.h` | For the emulator: panels that decode the signal on the wires |
+| `src/display/text.h` | The board as text, for a terminal or for `pc/view.py` |
+| `src/web/web.h`, `page.h` | The web server, and its page |
+| `src/options.h`, `settings.h` | What has been chosen, and what it starts with |
+| `pc/panel.cpp`, `pc/view.py` | The display in a terminal, and in a browser |
+| `pc/test.cpp`, `pc/layers.py` | The checks |
+
+</details>
 
 The M-1's pins are from [ESPHome](https://github.com/esphome/esphome), and the Waveshare board's are from [WLED](https://github.com/wled/WLED) and [AnimatedPixelClock](https://github.com/Keralots/AnimatedPixelClock), which agree. The panel is driven by [ESP32-HUB75-MatrixPanel-DMA](https://github.com/mrcodetastic/ESP32-HUB75-MatrixPanel-DMA).
 

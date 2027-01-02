@@ -1,65 +1,20 @@
-// Cellular automata on an LED panel, or a few of them together. This is the part for the chip: the panel,
-// Wi-Fi and the time. What it shows is made in shows.h, and chosen in settings.h or on the
-// web page in web.h.
+// Cellular automata on an LED panel, or a few of them together. This is the program for the chip. It
+// keeps the time, over Wi-Fi, and passes things between the parts:
+//
+//   options.h     what has been chosen, kept in flash memory
+//   web/          the web page where it's chosen
+//   shows/        what can be shown, which is made from clock/ and life/
+//   display/      the lights
 #include <Arduino.h>
 #include <WiFi.h>
 #include <time.h>
+#include "display/display.h"
+#include "display/panel_test.h"
 #include "options.h"
-#include "shows.h"
-#include "web.h"
+#include "shows/shows.h"
+#include "web/web.h"
 
 static uint32_t palette[4];                       // 0xRRGGBB for cells in states 1 to 4
-
-#ifdef NO_PANEL                                   // write each picture to the console for pc/view.py
-#include "text.h"
-static int level = 0;
-static void panelBegin() { Serial.updateBaudRate(2000000); }
-static void panelBrightness(int b) { level = b; }
-static void panelShow(const Cells& c, const uint8_t* colors) { writeLine(c, colors, palette, level, [](const char* s) { Serial.print(s); }); }
-
-#else
-#include <ESP32-HUB75-MatrixPanel-I2S-DMA.h>
-#ifdef EMULATOR
-#include "pretend_panel.h"
-#endif
-static MatrixPanel_I2S_DMA* panel;
-
-static void panelBegin() {
-  //                            r1  g1  b1  r2  g2  b2  a   b   c   d   e   lat oe  clk
-#if defined(M1_REV6)
-  HUB75_I2S_CFG::i2s_pins pins{1,  5,  6,  7,  13, 9,  16, 48, 47, 21, 38, 8,  4,  18};
-#elif defined(M1_REV4)
-  HUB75_I2S_CFG::i2s_pins pins{42, 41, 40, 38, 39, 37, 45, 36, 48, 35, 21, 47, 14, 2};
-#elif defined(WAVESHARE)                          // ESP32-S3-RGB-Matrix
-  HUB75_I2S_CFG::i2s_pins pins{4,  5,  6,  7,  15, 16, 18, 8,  3,  42, 9,  40, 2,  41};
-#else
-#error "Say which board this is, as in platformio.ini"
-#endif
-  HUB75_I2S_CFG cfg(PANEL_ACROSS, PANEL_DOWN, PANEL_COUNT, pins);
-  // As in Apollo's own firmware for the M-1, and for most others: plain shift registers, and the clock the usual way up.
-  // If a panel stays dark or its colors are washed out, try cfg.driver = HUB75_I2S_CFG::FM6126A.
-  cfg.clkphase = false;
-  cfg.double_buff = true;
-  panel = new MatrixPanel_I2S_DMA(cfg);
-  if (!panel->begin()) Serial.println("The panel didn't start. Is there enough memory?");
-  panel->setBrightness8(0);
-  panel->clearScreen();
-#ifdef EMULATOR
-  watchPretendPanel();
-#endif
-}
-static void panelBrightness(int b) { panel->setBrightness8(b); }
-static void panelShow(const Cells& c, const uint8_t* colors) {
-  panel->clearScreen();
-  for (int k = 0; k < c.n; k++) {
-    const uint32_t p = palette[colors ? colors[k] - 1 : 0];
-    int x = c.at[k] % W, y = c.at[k] / W;
-    boardToStrip(x, y);
-    panel->drawPixelRGB888(x, y, p >> 16, p >> 8, p);
-  }
-  panel->flipDMABuffer();
-}
-#endif
 
 SET_LOOP_TASK_STACK_SIZE(16 * 1024);             // reading a rule from the web page goes deep
 
@@ -91,7 +46,7 @@ static std::string useOptions(bool fresh) {
     // There may not be room for two. But the clock is small, and slow to start again.
     if (show && show->automaton()) { delete show; show = nullptr; running.clear(); }
     std::string wrong;
-    Show* next = makeShow(option("show"), option("rule"), option("pattern"), [] { return esp_random(); }, speed, wrong);
+    Show* next = option("show") == "panels" ? new PanelTest : makeShow(option("show"), option("rule"), option("pattern"), [] { return esp_random(); }, speed, wrong);
     if (!next) return wrong;
     delete show;
     show = next;
@@ -134,10 +89,7 @@ static void saveBoard() {
 
 void setup() {
   Serial.begin(115200);
-  panelBegin();
-#ifdef EMULATOR
-  describePanels([](const char* s) { Serial.print(s); });
-#endif
+  display::begin();
   loadOptions();
   const std::string wrong = useOptions(true);
   if (!wrong.empty()) {
@@ -151,7 +103,7 @@ void setup() {
   WiFi.begin(WIFI_NAME, WIFI_PASSWORD);
   // this also asks again every hour or so, and keeps the chip's own clock right
   configTzTime(option("zone").c_str(), "pool.ntp.org", "time.google.com");
-  web.begin({useOptions, [] { return show; }, edit, saveBoard, [] { return picture; }});
+  web.begin({PANEL_COUNT, useOptions, [] { return show; }, edit, saveBoard, [] { return picture; }});
 }
 
 static bool isNight(time_t now) {
@@ -173,6 +125,6 @@ void loop() {
   picture++;
   static int brightness = -1;
   const int b = number(isNight(now) ? "night" : "day");
-  if (b != brightness) panelBrightness(brightness = b);
-  panelShow(show->cells(), show->colors());
+  if (b != brightness) display::brightness(brightness = b);
+  display::show(show->cells(), show->colors(), palette);
 }

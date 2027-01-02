@@ -2,7 +2,7 @@
 // what you chose there is what counts.
 #pragma once
 
-// What to run: "clock", "weave", "square", or a rule such as "B3/S23". See shows.h.
+// What to run: "clock", "weave", "square", or a rule such as "B3/S23". See shows/shows.h.
 #define SHOW "clock"
 #define SPEED 0                                   // generations a second, or 0 for its own. The clock ignores it.
 
