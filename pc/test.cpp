@@ -1,70 +1,110 @@
 // Checks on a PC.   g++ -O2 -std=c++17 -o test pc/test.cpp && ./test
+// Add -DCELL_LIST to run the shows with the board as a list. Both ways of keeping it are always compared.
 #include <stdio.h>
 #include <chrono>
 #include <random>
 #include "../src/display/panels.h"
+#include "../src/ca/cell_list.h"
 #include "../src/shows/shows.h"
 
 static int failed = 0;
 static void check(const char* what, bool ok) { printf("%s  %s\n", ok ? "ok  " : "FAIL", what); failed += !ok; }
 
-using Grid = bool[MAX_H][MAX_W];
-static void toGrid(const Cells& c, Grid g) { memset(g, 0, sizeof(Grid)); for (int k = 0; k < c.n; k++) g[c.at[k] / W][c.at[k] % W] = true; }
-static void toCells(const Grid g, Cells& c) { c.n = 0; for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) if (g[y][x]) c.add(x, y); }
-
-static Cells a, b, c, first;
-static Grid g, h;
-
-static void testLayout(const Layout& l) {
-  printf("\n%s\n", l.title);
-  useLayout(l.name);
+// Each way of keeping the board, against the plainest way of doing it, on random boards, edges included
+using Plain = int[MAX_H][MAX_W];
+template <class B>
+static void testBoard(const char* name) {
+  static Plain g, h;
+  B a, b;
   std::mt19937 random(1);
-  auto soup = [&](int percent) { a.n = 0; for (int i = 0; i < W * H; i++) if (int(random() % 100) < percent) a.at[a.n++] = i; };
+  auto right = [&](const B& b, const Plain& g) {
+    int live = 0;
+    for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) { live += g[y][x] > 0; if (b.get(x, y) != g[y][x]) return false; }
+    int last = -1, seen = 0;
+    bool inOrder = true;
+    b.forEach([&](int x, int y, int c) { inOrder &= y * W + x > last && c == g[y][x]; last = y * W + x; seen++; });
+    return inOrder && seen == live && b.count() == live;
+  };
+  auto soup = [&](int percent, int colors) {
+    a.clear();
+    for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) a.set(x, y, g[y][x] = int(random() % 100) < percent ? 1 + random() % colors : 0);
+  };
+  auto around = [&](int x, int y) -> int& { return g[(y + H) % H][(x + W) % W]; };
+  auto result = [&](const char* what, bool ok) { check((std::string(name) + ": " + what).c_str(), ok); };
 
-  // The list against the plain way, on random tables and random boards, edges included
   bool same = true;
   for (int trial = 0; trial < 3000; trial++) {
     Rule r = lifeLike(trial % 3 ? "B3/S23" : "B36/S23");
     if (trial % 3 == 2) for (int i = 1; i < 512; i++) r.live[i] = random() & 1;
-    soup(trial % 101);
-    toGrid(a, g);
+    soup(trial % 101, 1);
     for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) {
       int i = 0;
-      for (int dx = -1; dx <= 1; dx++) for (int dy = -1; dy <= 1; dy++) i = i << 1 | g[(y + dy + H) % H][(x + dx + W) % W];
+      for (int dx = -1; dx <= 1; dx++) for (int dy = -1; dy <= 1; dy++) i = i << 1 | around(x + dx, y + dy);
       h[y][x] = r.live[i];
     }
-    toCells(h, c);
     step(a, b, r);
-    same &= b == c;
+    same &= right(a, g) && right(b, h);
   }
-  check("the cell list agrees with a plain grid for 3,000 boards and 1,000 random tables", same);
+  result("3,000 boards and 1,000 random tables", same);
 
-  // Critters, with its background flashing, against the inverted list
+  // Critters, with its background flashing, against the inverted one
   const uint8_t plain[16] = {15, 14, 13, 3, 11, 5, 6, 1, 7, 9, 10, 2, 12, 4, 8, 0};
   const BlockRule blocks = critters();
   same = true;
   for (int trial = 0; trial < 50; trial++) {
-    soup(trial * 2);
-    toGrid(a, g);
+    soup(trial * 2, 1);
     for (int t = 0; t < 40; t++) {
       for (int y = t & 1; y < H + (t & 1); y += 2) for (int x = t & 1; x < W + (t & 1); x += 2) {
-        bool* q[4] = {&g[y % H][x % W], &g[y % H][(x + 1) % W], &g[(y + 1) % H][x % W], &g[(y + 1) % H][(x + 1) % W]};
+        int* q[4] = {&around(x, y), &around(x + 1, y), &around(x, y + 1), &around(x + 1, y + 1)};
         int i = 0;
         for (int k = 0; k < 4; k++) i |= *q[k] << k;
         for (int k = 0; k < 4; k++) *q[k] = plain[i] >> k & 1;
       }
       for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) h[y][x] = g[y][x] ^ !(t & 1);
-      toCells(h, c);
       step(a, b, blocks, t);
       std::swap(a, b);
-      same &= a == c;
+      same &= right(a, h);
     }
   }
-  check("Critters agrees with a plain grid", same);
+  result("Critters", same);
+
+  // Any function at all of nine cells in five states
+  struct Scramble : StatesRule {
+    int next(const uint8_t* n) override { uint32_t v = 0; for (int k = 0; k < 9; k++) v = (v ^ n[k]) * 16777619u + k; return (v >> 13) % STATES; }
+  } scramble;
+  same = true;
+  for (int trial = 0; trial < 100; trial++) {
+    soup(trial, STATES - 1);
+    same &= right(a, g);
+    for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) {
+      const uint8_t n[9] = {uint8_t(around(x, y)), uint8_t(around(x, y - 1)), uint8_t(around(x + 1, y - 1)), uint8_t(around(x + 1, y)), uint8_t(around(x + 1, y + 1)),
+                            uint8_t(around(x, y + 1)), uint8_t(around(x - 1, y + 1)), uint8_t(around(x - 1, y)), uint8_t(around(x - 1, y - 1))};
+      h[y][x] = std::count(n, n + 9, 0) == 9 ? 0 : scramble.next(n);
+    }
+    step(a, b, scramble);
+    same &= right(b, h);
+  }
+  result("random rules with five states", same);
+
+  soup(30, STATES - 1);
+  same = true;
+  for (int i = 0; i < 200000; i++) {
+    const int x = random() % W, y = random() % H, c = random() % STATES;
+    a.set(x, y, g[y][x] = c);
+    if (i % 1000 == 0) same &= right(a, g);
+  }
+  result("200,000 random dots", same && right(a, g));
+}
+
+static void testLayout(const Layout& l) {
+  printf("\n%s\n", l.title);
+  useLayout(l.name);
+  testBoard<Grid>("grid");
+  testBoard<CellList>("cell list");
 
   // The clock
   LifeClock clock;
-  first = clock.cells();
+  const Board first = clock.board();
   const auto begin = std::chrono::steady_clock::now();
   int early = 0, most = 0;
   bool marks = true;
@@ -73,14 +113,14 @@ static void testLayout(const Layout& l) {
     if (clock.generation % MARK == 0) {
       other.restart();
       other.skip((clockPattern().start + clock.generation) % DAY);
-      marks &= other.cells() == clock.cells() && other.generation == clock.generation;
+      marks &= other.board() == clock.board() && other.generation == clock.generation;
     }
     clock.tick();
-    most = std::max(most, clock.cells().n);
-    if (t < DAY && clock.cells() == first) early++;
+    most = std::max(most, clock.board().count());
+    if (t < DAY && clock.board() == first) early++;
   }
   const double us = std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - begin).count() / DAY;
-  check("the clock is back where it started after exactly one day", clock.cells() == first && !early && clock.generation == 0);
+  check("the clock is back where it started after exactly one day", clock.board() == first && !early && clock.generation == 0);
   check("the 144 marks are all where the clock really is then", marks);
   printf("      at most %d live cells, %.1f microseconds a generation on this computer\n", most, us);
 
@@ -102,7 +142,8 @@ static void testLayout(const Layout& l) {
   check("clocks go back: 1:59:59 to 1:00:00", run(at(1, 0, 0)) == DAY - 3599);
 
   // The shows
-  static Cells start;
+  const BlockRule blocks = critters();
+  Board start, a, b;
   readRLE(W == 96 ? WEAVE_96x64 : WEAVE_64x64, start);
   a = start;
   uint32_t period = 0;
@@ -117,11 +158,13 @@ static void testLayout(const Layout& l) {
   Show* life = makeShow("B3/S23", "", "", number, 1000, wrong);
   int pictures = 0, starts = 0, before = 0;
   for (uint32_t ms = 0; ms < 600000; ms++) if (life->update(ms, 0)) {
-    const int n = life->cells().n;
+    const int n = life->board().count();
     pictures++;
     if (n > 1000 && before < 500) starts++;       // a fresh soup is about 1,200 cells, and ash is far fewer
     before = n;
   }
+  Show* square = makeShow("square", "", "", number, 0, wrong);
+  check("the Critters square starts with about half of 16 by 16", square->board().count() > 90 && square->board().count() < 166);
   check("a soup runs at its speed without knowing the time", pictures > 599000);
   check("and starts over when it has settled", starts > 20);
   check("a name that isn't a show is refused", !makeShow("penrose", "", "", number, 0, wrong) && !wrong.empty());
@@ -146,11 +189,11 @@ static void testLayout(const Layout& l) {
   check("a blank order is the layout's own", arrange("").empty() && panels[0].turn == l.places[0].turn);
 
   // Rules and patterns from text
-  static Board p, q;
+  Board p, q;
   AnyRule rule;
   auto cells = [&](const char* rle) { return readPattern(rle, rule, p).empty(); };
   auto ends = [&](const char* rle, int generations) {       // does p turn into this?
-    static Board want;
+    Board want;
     for (int t = 0; t < generations; t++) { rule.step(p, q, t); std::swap(p, q); }
     return readPattern(rle, rule, want).empty() && p == want;
   };
@@ -171,25 +214,13 @@ static void testLayout(const Layout& l) {
   {
     AutomatonShow show(number);
     wrong = show.load("B3/S23", "random 4", 0);
-    static uint8_t plain[MAX_CELLS], back[MAX_CELLS];
-    auto spread = [](const Board& b, uint8_t* to) { memset(to, 0, W * H); for (int k = 0; k < b.cells.n; k++) to[b.cells.at[k]] = b.color[k]; };
-    spread(show.board(), plain);
-    same = true;
-    for (int i = 0; i < 200000; i++) {
-      const int at = number() % (W * H), color = number() % STATES;
-      show.draw(at, color);
-      plain[at] = color;
-      if (i % 1000) continue;
-      spread(show.board(), back);
-      same &= !memcmp(plain, back, W * H) && std::is_sorted(show.board().cells.at, show.board().cells.at + show.board().cells.n);
-    }
-    check("200,000 random dots leave the right board", same);
+    for (int i = 0; i < 20000; i++) show.draw(number() % (W * H), number() % STATES);
     AnyRule life;
     readRule(show.ruleText(), life);
     check("a saved board comes back the same", readPattern(writePattern(show.board(), "B3/S23"), life, p).empty() && p == show.board());
     for (int i = 0; i < W * H; i++) show.draw(i, 1);
     for (int i : {-1, W * H, 99999}) show.draw(i, 1);
-    check("it can be filled, and then cleared", show.board().cells.n == W * H && (show.clear(), !show.board().cells.n));
+    check("it can be filled, and then cleared", show.board().count() == W * H && (show.clear(), !show.board().count()));
   }
 }
 

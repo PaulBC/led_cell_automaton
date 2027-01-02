@@ -2,15 +2,13 @@
 #pragma once
 #include <math.h>
 #include <stdio.h>
-#include "../ca/cells.h"
+#include <string>
+#include "../ca/board.h"
 
 // A picture for a terminal window. Each character is two cells, one above the other.
 // out is called with pieces of text.
 template <class Out>
-void drawText(const Cells& c, const uint8_t* colors, const uint32_t* palette, Out out) {
-  static uint8_t g[MAX_H][MAX_W];
-  memset(g, 0, sizeof g);
-  for (int k = 0; k < c.n; k++) g[c.at[k] / W][c.at[k] % W] = colors ? colors[k] : 1;
+void drawText(const Board& b, const uint32_t* palette, Out out) {
   auto paint = [&](const char* start, int state) {
     char text[30];
     const uint32_t p = !state ? 0x281412 : palette[state - 1] == 0xff0000 ? 0xff4226 : palette[state - 1];
@@ -21,7 +19,7 @@ void drawText(const Cells& c, const uint8_t* colors, const uint32_t* palette, Ou
   for (int y = 0; y < H; y += 2) {
     int last = -1;
     for (int x = 0; x < W; x++) {
-      const int both = g[y][x] << 4 | g[y + 1][x];
+      const int both = b.get(x, y) << 4 | b.get(x, y + 1);
       if (both != last) { paint("\x1b[38;2;", both >> 4); paint("\x1b[48;2;", both & 15); last = both; }
       out("\xe2\x96\x80");                        // the upper half block
     }
@@ -34,8 +32,7 @@ void drawText(const Cells& c, const uint8_t* colors, const uint32_t* palette, Ou
 // That is the form pretend_panel.h writes. This one works it out from the brightness setting,
 // with the curve that the panel library uses.
 template <class Out>
-void writeLine(const Cells& c, const uint8_t* colors, const uint32_t* palette, int brightness, Out out) {
-  static char line[6 + 6 * MAX_CELLS + 2];
+void writeLine(const Board& b, const uint32_t* palette, int brightness, Out out) {
   char lit[4][7];
   for (int i = 0; i < 4; i++) {
     int level[3];
@@ -45,15 +42,15 @@ void writeLine(const Cells& c, const uint8_t* colors, const uint32_t* palette, i
     }
     snprintf(lit[i], sizeof lit[i], "%02x%02x%02x", level[0], level[1], level[2]);
   }
-  int n = snprintf(line, 7, "LIGHT "), at = 0;
-  for (int k = 0; k < c.n; k++) {
-    for (; at < c.at[k]; at++) line[n++] = '.';
-    memcpy(line + n, lit[colors ? colors[k] - 1 : 0], 6);
-    n += 6;
-    at++;
-  }
-  for (; at < W * H; at++) line[n++] = '.';
-  line[n++] = '\n';
-  line[n] = 0;
-  out(line);
+  std::string line = "LIGHT ";
+  line.reserve(line.size() + W * H + 5 * b.count() + 1);
+  int at = 0;
+  b.forEach([&](int x, int y, int color) {
+    line.append(y * W + x - at, '.');
+    line += lit[color - 1];
+    at = y * W + x + 1;
+  });
+  line.append(W * H - at, '.');
+  line += '\n';
+  out(line.c_str());
 }

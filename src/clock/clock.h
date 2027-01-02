@@ -6,11 +6,6 @@ constexpr int DAY = 86400;                        // the pattern's period, in ge
 
 constexpr int MARK = 600;                         // how far apart the saved ones are
 
-// The cells that are in one and not in the other
-inline void difference(const Cells& a, const Cells& b, Cells& out) {
-  out.n = std::set_symmetric_difference(a.at, a.at + a.n, b.at, b.at + b.n, out.at) - out.at;
-}
-
 class LifeClock {
  public:
   LifeClock() : pattern(clockPattern()), rule(lifeLike("B3/S23")) { restart(); }
@@ -30,12 +25,10 @@ class LifeClock {
   void skip(int secondOfDay) {
     const int there = generationAt(secondOfDay);
     if (behind(secondOfDay, true) <= there % MARK) return;
-    now->n = 0;
-    for (generation = 0; generation <= there; generation += MARK) {
-      static Cells change;
-      readRLE(pattern.marks[generation / MARK], change);
-      difference(*now, change, *next);
-      std::swap(now, next);
+    now->clear();
+    for (generation = 0; generation <= there; generation += MARK) {      // each has the cells to turn on or off
+      readRLE(pattern.marks[generation / MARK], *next);
+      next->forEach([this](int x, int y, int) { now->set(x, y, !now->get(x, y)); });
     }
     generation -= MARK;
   }
@@ -44,12 +37,12 @@ class LifeClock {
     std::swap(now, next);
     generation = (generation + 1) % DAY;
   }
-  const Cells& cells() const { return *now; }
+  const Board& board() const { return *now; }
   int generation = 0;
 
  private:
   const ClockPattern& pattern;
   Rule rule;
-  Cells one, two;
-  Cells *now = &one, *next = &two;
+  Board one, two;
+  Board *now = &one, *next = &two;
 };

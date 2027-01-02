@@ -77,6 +77,7 @@ function paint() {
   g.fillStyle = '#211312';
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { g.beginPath(); g.arc((x + 1.5) * z, (y + 1.5) * z, 0.4 * z, 0, 7); g.fill(); }
   dots((i, red, green, blue) => g.drawImage(sprite(red, green, blue), (i % W + 0.5) * z, (Math.floor(i / W) + 0.5) * z, 2 * z, 2 * z));
+  c.title = panels.length > 1 ? `Click to ${boxes ? 'hide' : 'see'} the display boundaries` : '';
   if (boxes && panels.length > 1) panels.forEach(([x, y, w, h], i) => {
     g.strokeStyle = g.fillStyle = '#7fa8c9'; g.lineWidth = z * .16;
     g.strokeRect((x + 1.1) * z, (y + 1.1) * z, (w - .2) * z, (h - .2) * z);
@@ -86,7 +87,7 @@ function paint() {
 const news = new EventSource('pictures');
 news.onmessage = e => { line = e.data; paint(); };
 news.addEventListener('panels', e => { const [w, h, ...rest] = e.data.split(' '); W = +w; H = +h; panels = rest.map(p => p.split(',').map(Number)); paint(); });
-c.onclick = () => { boxes = !boxes; paint(); };      // a click hides the boxes
+c.onclick = () => { boxes = !boxes; paint(); };      // a click hides the boxes, or shows them
 addEventListener('resize', paint); paint();
 </script>
 </html>
@@ -136,7 +137,7 @@ def compare(chip, last):
     if last is not None and abs(off - last) < 2:
         return last
     how = "right" if abs(off) < 1 else f"{abs(off):.1f} seconds {'ahead' if off > 0 else 'behind'}"
-    print(f"{time.strftime('%H:%M:%S')}  The chip's clock is {how}, by this computer's.", flush=True)
+    print(f"{time.strftime('%H:%M:%S')}  The chip thinks it's {time.strftime('%H:%M:%S', time.localtime(chip / 1000))}, which is {how}.", flush=True)
     return off
 
 

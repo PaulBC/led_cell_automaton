@@ -16,7 +16,7 @@
 #include <soc/gpio_sig_map.h>
 #include <soc/lcd_cam_reg.h>
 #include <soc/soc.h>
-#include <memory>
+#include <string>
 #include <vector>
 #include <sys/time.h>
 #include "panels.h"
@@ -195,7 +195,10 @@ class PanelWatcher {
     const uint32_t perSecond = PanelCable::clocksPerSecond() / panel.clocks();
     if (perSecond != rate) Serial.printf("Pretend panel: refreshed %u times a second\n", (unsigned)(rate = perSecond));
 
-    char* out = text + sprintf(text, "LIGHT ");
+    int lit = 0;
+    for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) lit += panel.light(x, y, 0) + panel.light(x, y, 1) + panel.light(x, y, 2) > 0;
+    std::string text = "LIGHT ";
+    text.reserve(text.size() + W * H + 5 * lit + 1);     // no more than it needs, since memory is short
     uint32_t sum = 0;
     for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) {
       int c[3];
@@ -203,14 +206,15 @@ class PanelWatcher {
         const float light = panel.light(x, y, k);
         c[k] = light > 0 ? constrain((int)lroundf(255 * sqrtf(light)), 1, 255) : 0;
       }
-      if (c[0] | c[1] | c[2]) out += sprintf(out, "%02x%02x%02x", c[0], c[1], c[2]);
-      else *out++ = '.';
+      char dot[7] = ".";
+      if (c[0] | c[1] | c[2]) snprintf(dot, sizeof dot, "%02x%02x%02x", c[0], c[1], c[2]);
+      text += dot;
       sum = (sum ^ (c[0] << 16 | c[1] << 8 | c[2])) * 16777619u + 1;
     }
     if (sum == shown) return;
     shown = sum;
-    *out++ = '\n';
-    Serial.write((const uint8_t*)text, out - text);
+    text += '\n';
+    Serial.write((const uint8_t*)text.data(), text.size());
   }
 
  private:
@@ -228,15 +232,12 @@ class PanelWatcher {
     toldAt = millis();
     Serial.printf("TIME %lld\n", t.tv_sec * 1000LL + t.tv_usec / 1000);
   }
-
-  std::unique_ptr<char[]> buffer{new char[6 + 6 * W * H + 2]};
-  char* const text = buffer.get();
 };
 
 inline void watchPretendPanel() {
   Serial.updateBaudRate(2000000);
   xTaskCreatePinnedToCore([](void*) {
-    static PanelWatcher& watcher = *new PanelWatcher;      // big, so let it go in the extra RAM if there is any
+    static PanelWatcher& watcher = *new PanelWatcher;
     for (;;) { watcher.look(); vTaskDelay(pdMS_TO_TICKS(20)); }
   }, "pretend panel", 4096, nullptr, 1, nullptr, 0);
 }

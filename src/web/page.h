@@ -84,7 +84,7 @@ static const char PAGE[] = R"html(<!DOCTYPE html>
 
 <details id="display"><summary>How the display is put together</summary>
 <label for="layout">Panels</label><select id="layout"></select>
-<p>Changing this restarts the display, which takes a few seconds.</p>
+<p>Changing this restarts the controller, which takes a few seconds.</p>
 <div id="mend">
   <button id="check">Check the panels</button>
   <div id="fix">

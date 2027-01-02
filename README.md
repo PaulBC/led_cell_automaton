@@ -100,9 +100,11 @@ Each folder is one part, and knows only about the ones in the last column. `pyth
 | `ca/` | Runs any cellular automaton, Life or not, on a board of W × H cells. It has no idea there's a display, a clock or a chip. | nothing |
 | `clock/` | The Life clock: which generation shows which time, and how to get there. | `ca` |
 | `shows/` | The things that can be shown, and when each one has a new picture. | `ca`, `clock` |
-| `display/` | Lights up a list of cells. Only this part knows about panels, which way up they are, and pins. | `ca`, for the list |
+| `display/` | Lights up the live cells of a board. Only this part knows about panels, which way up they are, and pins. | `ca`, for the board |
 | `web/` | The web page, and the server behind it. | `ca`, `shows`, `options.h` |
 | `main.cpp` | Ties them together, and keeps the time over Wi-Fi. | all of them |
+
+The board can be kept in two ways, and nothing outside `ca/` can tell which. Usually it's a plain grid. If you add `-DCELL_LIST` to the build, in `platformio.ini` or the `g++` line, it's a list of live cells, which never looks at empty space. That's the better way for a big, sparse board. On one this small, with a clock that fills a tenth of it, the grid is a little faster and takes less memory.
 
 **To change something, look here first:**
 
@@ -112,7 +114,7 @@ Each folder is one part, and knows only about the ones in the last column. `pyth
 | Add another way to put panels together | the list in `display/panels.h`, which the web page picks up by itself |
 | Use another controller board | its pins in `display/boards.h`, and a build in `platformio.ini` |
 | Use panels with another kind of chip | `begin` in `display/display.h` |
-| Use another size of board | `MAX_W` and `MAX_H` in `ca/cells.h`, if it's bigger than 96 × 64. The clock and the weave also need patterns that fit, in `clock/pattern.h` and `shows/patterns.h`. |
+| Use another size of board | `MAX_W` and `MAX_H` in `ca/grid.h`, if it's bigger than 96 × 64. The clock and the weave also need patterns that fit, in `clock/pattern.h` and `shows/patterns.h`. |
 | Change what it starts with | `settings.h` |
 | Add something to the web page | `options.h`, `web/page.h`, and `useOptions` in `main.cpp` |
 
@@ -120,8 +122,10 @@ Each folder is one part, and knows only about the ones in the last column. `pyth
 
 | File | What it is |
 |---|---|
-| `src/ca/cells.h` | The board as a list of cells, a step of a two-state rule or a block rule, and the plain RLE reader |
-| `src/ca/rules.h` | Rules with more than two states, and colors |
+| `src/ca/board.h` | The board that everything else uses, and one step of any rule |
+| `src/ca/grid.h` | The usual way to keep a board: a byte for each cell |
+| `src/ca/cell_list.h` | The other way: a list of the live cells |
+| `src/ca/rules.h` | The kinds of rule, as tables, and how colors are passed on |
 | `src/ca/read.h` | Turns text into rules and patterns, and says what's wrong with it |
 | `src/clock/clock.h`, `pattern.h` | The clock, and its RLE for each size of board |
 | `src/clock/marks.h` | Where the clock is at every ten minutes, so that it never has to run further than that to catch up. Made by `pc/marks.cpp`. |

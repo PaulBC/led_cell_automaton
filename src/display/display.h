@@ -6,11 +6,10 @@
 //   has(layout)                      is there one with this name?
 //   about()                          its size, and the layouts to choose from, as JSON for the web page
 //   brightness(0 to 255)
-//   show(cells, colors, palette)     colors is 1 to 4 for each cell, or null if they're all 1, and
-//                                    palette is 0xRRGGBB for each of the four
+//   show(board, palette)             palette is 0xRRGGBB for each of the four colors
 #pragma once
 #include <Arduino.h>
-#include "../ca/cells.h"
+#include "../ca/board.h"
 #include "panels.h"
 
 namespace display {
@@ -50,7 +49,7 @@ inline void begin(const std::string& name, const std::string& order) {
   choose(name, order);
 }
 inline void brightness(int b) { level = b; }
-inline void show(const Cells& c, const uint8_t* colors, const uint32_t* palette) { writeLine(c, colors, palette, level, print); }
+inline void show(const Board& b, const uint32_t* palette) { writeLine(b, palette, level, print); }
 }  // namespace display
 
 #else                                             // real panels, or pretend ones on the same wires
@@ -84,15 +83,14 @@ inline void begin(const std::string& name, const std::string& order) {
 #endif
 }
 inline void brightness(int b) { if (strip) strip->setBrightness8(b); }
-inline void show(const Cells& c, const uint8_t* colors, const uint32_t* palette) {
+inline void show(const Board& b, const uint32_t* palette) {
   if (!strip) return;
   strip->clearScreen();
-  for (int k = 0; k < c.n; k++) {
-    const uint32_t p = palette[colors ? colors[k] - 1 : 0];
-    int x = c.at[k] % W, y = c.at[k] / W;
+  b.forEach([palette](int x, int y, int color) {
+    const uint32_t p = palette[color - 1];
     boardToStrip(x, y);
     strip->drawPixelRGB888(x, y, p >> 16, p >> 8, p);
-  }
+  });
   strip->flipDMABuffer();
 }
 }  // namespace display

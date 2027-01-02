@@ -71,12 +71,9 @@ static std::string useOptions(bool fresh) {
 // Something to draw on. The clock turns into ordinary Life, at the same slow pace.
 static AutomatonShow* edit() {
   if (show->automaton()) return show->automaton();
-  if (option("show") != "clock" || !show->cells().n) return nullptr;
-  static Board b;
-  b.cells = show->cells();
-  memset(b.color, 1, b.cells.n);
+  if (option("show") != "clock" || !show->board().count()) return nullptr;
   auto* life = new AutomatonShow([] { return esp_random(); });
-  life->load("B3/S23", writePattern(b, ""), 1);
+  life->load("B3/S23", writePattern(show->board(), ""), 1);
   delete show;
   show = life;
   wasClock = true;
@@ -115,6 +112,19 @@ void setup() {
   web.begin({display::about, useOptions, [] { return show; }, edit, saveBoard, [] { return picture; }});
 }
 
+// Every ten seconds until it knows the time, say what it's waiting for, and then that it knows. Also how
+// much memory is left: Wi-Fi needs a lot, and can't start without it.
+static void sayHowItsGoing(time_t now) {
+  static uint32_t said = 0;
+  static bool done = false;
+  if (done || (!now && millis() - said < 10000)) return;
+  said = millis();
+  done = now;
+  Serial.printf("After %u seconds: %s. Free memory: %u, and the biggest piece is %u.\n", (unsigned)(said / 1000),
+                now ? "it knows the time" : WiFi.status() == WL_CONNECTED ? "on Wi-Fi, and waiting to hear the time" : "waiting for Wi-Fi",
+                (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getMaxAllocHeap());
+}
+
 static bool isNight(time_t now) {
   if (!now) return false;
   tm t;
@@ -132,6 +142,7 @@ void loop() {
   }
   time_t now = time(nullptr);
   if (now < 1767225600) now = 0;                  // before 2026 means it hasn't heard yet
+  sayHowItsGoing(now);
   static Show* shown = nullptr;
   if (show->update(millis(), now)) shown = show;
   else if (!redraw || shown != show) { delay(2); return; }
@@ -140,5 +151,5 @@ void loop() {
   static int brightness = -1;
   const int b = number(isNight(now) ? "night" : "day");
   if (b != brightness) display::brightness(brightness = b);
-  display::show(show->cells(), show->colors(), palette);
+  display::show(show->board(), palette);
 }
