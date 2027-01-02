@@ -27,8 +27,8 @@ It starts with one panel, and restarts with the others as soon as its web page i
 To test the signal on the wires of the Waveshare board too, stop that one and run this. It has two panels unless you add `three`. The clock may run slow in it.
 
 ```sh
-pio run -e emulator_waveshare
-python3 pc/view.py waveshare
+pio run -e emulator_wires_waveshare
+python3 pc/view.py wires waveshare
 ```
 
 ## What to buy

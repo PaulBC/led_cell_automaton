@@ -86,8 +86,8 @@ You don't need this to see the clock working. It's for when you've changed the w
 So far the program has handed its picture straight to the browser. On the real thing, a panel library turns the picture into signals for 14 wires, and the panel turns them back into light. This runs the real library, and a pretend panel that decodes what it produces:
 
 ```sh
-pio run -e emulator_wires
-python3 pc/view.py wires
+pio run -e emulator_wires_m1
+python3 pc/view.py wires m1
 ```
 
 It should look the same in the browser. If two wires were swapped or a row were wrong, you would see it. The shell says whether every wire has a signal, and how many times a second the lights would be refreshed. It's a lot of work for the emulator, so **the clock may run slow**, and the shell says by how much. The real chip has hardware for this part.

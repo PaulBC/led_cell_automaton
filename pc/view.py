@@ -5,8 +5,8 @@ Put the program to run after it, and then open http://localhost:8064
 
     python3 pc/view.py                      the firmware, in Espressif's emulator
     python3 pc/view.py three                the same, with three panels (or two, or one)
-    python3 pc/view.py wires                with one panel, decoded from the signal on the M-1's wires
-    python3 pc/view.py waveshare            the same, for Waveshare's board, with two panels (or add three)
+    python3 pc/view.py wires m1             the same, decoded from the signal on the M-1's wires
+    python3 pc/view.py wires waveshare      and on those of Waveshare's board, with two panels (or add three)
     python3 pc/view.py ./panel --lines      the PC version (add a show, such as weave)
 
 Anything else the program prints goes to this window. Ctrl-C stops both.
@@ -23,7 +23,7 @@ import urllib.request
 
 PORT = 8064
 PAGE_PORT = 8065                                     # the panel's own web page, when the firmware is running
-FIRMWARE = {"": "emulator", "wires": "emulator_wires", "waveshare": "emulator_waveshare"}
+FIRMWARE = {"": "emulator", "wires m1": "emulator_wires_m1", "wires waveshare": "emulator_wires_waveshare"}
 LAYOUTS = ("one", "two", "three")                     # the names in src/display/panels.h
 
 PAGE = rb"""<!DOCTYPE html>
@@ -156,15 +156,17 @@ def choose(layout):
 
 
 def main():
-    command = sys.argv[1:] or [""]
+    command = sys.argv[1:]
     wanted = None
-    if command[-1] in LAYOUTS and (len(command) == 1 or command[0] in FIRMWARE):
-        wanted = command.pop()
-        command = command or [""]
-    if command[0] in ("-h", "--help"):
+    if command and command[0] in ("-h", "--help"):
         sys.exit(__doc__)
-    if command[0] in FIRMWARE:
-        build = FIRMWARE[command[0]]
+    if command and command[-1] in LAYOUTS and (len(command) == 1 or command[0] == "wires"):
+        wanted = command.pop()
+    name = " ".join(command)
+    if command and command[0] == "wires" and name not in FIRMWARE:
+        sys.exit("Which board's wires? Say wires m1 or wires waveshare, and then how many panels, if you like.")
+    if name in FIRMWARE:
+        build = FIRMWARE[name]
         firmware = f".pio/build/{build}/firmware.factory.bin"
         if not os.path.exists(firmware):
             sys.exit(f"That firmware isn't here yet. From the top folder, run: pio run -e {build}")
