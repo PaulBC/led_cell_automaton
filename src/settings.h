@@ -2,9 +2,9 @@
 // what you chose there is what counts.
 #pragma once
 
-// How the display is put together: "one", "wall" or "wide". See display/panels.h.
+// How the display is put together: "one", "two" or "three". See display/panels.h.
 #ifdef WAVESHARE
-#define LAYOUT "wall"
+#define LAYOUT "two"
 #else
 #define LAYOUT "one"
 #endif

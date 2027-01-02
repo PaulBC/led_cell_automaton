@@ -23,8 +23,8 @@ struct Layout {
 };
 static const Layout LAYOUTS[] = {
     {"one", "One panel, 64 by 64", 64, 64, 64, 64, 1, {{0, 0, 0}}},
-    {"wall", "Two of 64 by 32, stacked: 64 by 64", 64, 64, 64, 32, 2, {{0, 0, 0}, {0, 32, 2}}},
-    {"wide", "Three of 64 by 32, on end: 96 by 64", 96, 64, 64, 32, 3, {{0, 0, 1}, {32, 0, 3}, {64, 0, 1}}},
+    {"two", "Two of 64 by 32, stacked: 64 by 64", 64, 64, 64, 32, 2, {{0, 0, 0}, {0, 32, 2}}},
+    {"three", "Three of 64 by 32, on end: 96 by 64", 96, 64, 64, 32, 3, {{0, 0, 1}, {32, 0, 3}, {64, 0, 1}}},
 };
 
 inline const Layout* layout = &LAYOUTS[0];
@@ -82,15 +82,15 @@ inline void boardToStrip(int& x, int& y) {
   }
 }
 
-// For pc/view.py: the board's size, and then each panel's place, size and turn
+// For pc/view.py: the board's size, and then each panel's place and size
 template <class Out>
 void describePanels(Out out) {
   char text[40];
   snprintf(text, sizeof text, "PANELS %d %d", W, H);
   out(text);
   for (int i = 0; i < layout->count; i++) {
-    const Panel& p = panels[i];
-    snprintf(text, sizeof text, " %d,%d,%d,%d,%d", p.x, p.y, wideOf(p), highOf(p), p.turn);
+    const Panel& p = layout->places[i];
+    snprintf(text, sizeof text, " %d,%d,%d,%d", p.x, p.y, wideOf(p), highOf(p));
     out(text);
   }
   out("\n");

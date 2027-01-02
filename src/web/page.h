@@ -87,8 +87,10 @@ static const char PAGE[] = R"html(<!DOCTYPE html>
 <p>Changing this restarts the display, which takes a few seconds.</p>
 <div id="mend">
   <button id="check">Check the panels</button>
-  <p>The numbers should go in order, from the top or the left, and every arrow should point up. If not, fix it here until they do, or move the panels.</p>
-  <div id="each"></div>
+  <div id="fix">
+    <p>The numbers should go in order, from the top or the left, and every arrow should point up. If not, fix it here until they do, or move the panels.</p>
+    <div id="each"></div>
+  </div>
 </div>
 </details>
 
@@ -143,6 +145,7 @@ function fillDisplay(o) {
   $('layout').replaceChildren(...Object.entries(o.layouts).map(([name, title]) => new Option(title, name)));
   $('layout').value = o.layout;
   $('mend').hidden = o.panels < 2;
+  $('fix').hidden = o.show !== 'panels';
   const button = (text, change) => { const b = document.createElement('button'); b.textContent = text; b.onclick = () => { change(); send({order: places.join(' ')}); }; return b; };
   const at = n => places.findIndex(p => p[0] === `${n}`);              // which panel is showing this number
   $('each').replaceChildren(...places.map((_, i) => {

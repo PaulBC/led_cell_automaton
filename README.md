@@ -43,7 +43,7 @@ That draws the clock in a terminal window, at the computer's own time. The windo
 | `./panel weave --speed 60` | 60 generations a second |
 | `./panel --at 23:59:50` | the clock at another time of day |
 | `./panel --speed 60` | the clock, a minute every second |
-| `./panel --layout wide` | the wide one, which needs 96 columns |
+| `./panel --layout three` | the wide one, which needs 96 columns |
 | `python3 pc/view.py ./panel --lines` | the same in a browser, as LEDs |
 
 And to run the checks:
@@ -61,6 +61,7 @@ python3 pc/layers.py
 ```sh
 pio run -e emulator                # build for Espressif's emulator
 python3 pc/view.py                 # run it there, and see it at http://localhost:8064
+python3 pc/view.py three           # the same with three panels (or two)
 
 pio run -e emulator_wires          # test the signal on the wires, with the real panel library
 python3 pc/view.py wires
@@ -71,7 +72,7 @@ pio run -e waveshare -t upload     # or onto the Waveshare board
 
 The emulator has no such panel, so the first build writes each picture to the console, and `pc/view.py` shows them in a browser. The second is an end-to-end test. The real panel library turns each picture into the signal for the wires, in memory, and sets up the chip's display hardware to send it. The emulator doesn't pass that signal on, so `src/display/pretend_panel.h` reads it from the same memory, looks up which pin each part goes to, and works out which lights would be lit, in what color and how brightly. It knows the board's wiring and how such panels work, and nothing about the program. For the Waveshare board's wires, use `emulator_waveshare` and `waveshare`. When there's more than one panel, the browser draws a box round each. It can't show electrical trouble, and its clock may run slow.
 
-Your Wi-Fi goes in `src/private.h`, which git ignores, and the rest of what you might change is on the web page. In the emulator that is at http://localhost:8065, and it forgets your choices each time it stops.
+Your Wi-Fi goes in `src/private.h`, which git ignores, and the rest of what you might change is on the web page. In the emulator that is at http://localhost:8065, and it forgets your choices each time it stops. That's why you can name the panels in the command.
 
 ## Your own rules and patterns
 

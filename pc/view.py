@@ -4,8 +4,9 @@
 Put the program to run after it, and then open http://localhost:8064
 
     python3 pc/view.py                      the firmware, in Espressif's emulator
-    python3 pc/view.py wires                the same, decoded from the signal on the M-1's wires
-    python3 pc/view.py waveshare            the same, for Waveshare's board and its wires
+    python3 pc/view.py three                the same, with three panels (or two, or one)
+    python3 pc/view.py wires                with one panel, decoded from the signal on the M-1's wires
+    python3 pc/view.py waveshare            the same, for Waveshare's board, with two panels (or add three)
     python3 pc/view.py ./panel --lines      the PC version (add a show, such as weave)
 
 Anything else the program prints goes to this window. Ctrl-C stops both.
@@ -17,10 +18,13 @@ import subprocess
 import sys
 import threading
 import time
+import urllib.error
+import urllib.request
 
 PORT = 8064
 PAGE_PORT = 8065                                     # the panel's own web page, when the firmware is running
 FIRMWARE = {"": "emulator", "wires": "emulator_wires", "waveshare": "emulator_waveshare"}
+LAYOUTS = ("one", "two", "three")                     # the names in src/display/panels.h
 
 PAGE = rb"""<!DOCTYPE html>
 <html lang="en">
@@ -35,7 +39,7 @@ PAGE = rb"""<!DOCTYPE html>
 <canvas id="c" role="img" aria-label="The panel's lights"></canvas>
 <script>
 const c = document.getElementById('c'), g = c.getContext('2d');
-let W = 64, H = 64, panels = [], boxes = true;        // panels: x, y, width, height, quarter turns
+let W = 64, H = 64, panels = [], boxes = true;        // panels: x, y, width, height
 // What each of the three lights in a dot looks like: its edge, its face, its middle, and its glow.
 const LOOKS = [[238,36,16], [255,66,38], [255,138,102], [255,42,20]].map(red => [red, [red[1], red[0], red[1]], [red[2], red[1] + 30, 255]]);
 const sprites = new Map();
@@ -73,13 +77,10 @@ function paint() {
   g.fillStyle = '#211312';
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { g.beginPath(); g.arc((x + 1.5) * z, (y + 1.5) * z, 0.4 * z, 0, 7); g.fill(); }
   dots((i, red, green, blue) => g.drawImage(sprite(red, green, blue), (i % W + 0.5) * z, (Math.floor(i / W) + 0.5) * z, 2 * z, 2 * z));
-  if (boxes && panels.length > 1) panels.forEach(([x, y, w, h, turn], i) => {
+  if (boxes && panels.length > 1) panels.forEach(([x, y, w, h], i) => {
     g.strokeStyle = g.fillStyle = '#7fa8c9'; g.lineWidth = z * .16;
     g.strokeRect((x + 1.1) * z, (y + 1.1) * z, (w - .2) * z, (h - .2) * z);
-    // its number, in the corner that is top left on the panel itself, turned the way the panel is
-    const [cx, cy] = [[0, 0], [w, 0], [w, h], [0, h]][turn];
-    g.save(); g.translate((x + 1 + cx) * z, (y + 1 + cy) * z); g.rotate(turn * Math.PI / 2);
-    g.font = `${2.6 * z}px system-ui, sans-serif`; g.textBaseline = 'top'; g.fillText(`${i + 1} \u2191`, .9 * z, .8 * z); g.restore();
+    g.font = `${2.6 * z}px system-ui, sans-serif`; g.textBaseline = 'top'; g.fillText(i + 1, (x + 1.9) * z, (y + 1.8) * z);
   });
 }
 const news = new EventSource('pictures');
@@ -139,8 +140,27 @@ def compare(chip, last):
     return off
 
 
+def choose(layout):
+    """Ask for these panels on the display's own web page, as a person would. It restarts if they're new."""
+    ask = urllib.request.Request(f"http://127.0.0.1:{PAGE_PORT}/options", f"layout={layout}&order=".encode(), {"X-Panel": "1"})
+    direct = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    while True:                                      # until the page is up
+        try:
+            direct.open(ask, timeout=10).close()
+            return
+        except urllib.error.HTTPError as e:
+            print(f"I couldn't choose the panels: {e.read().decode(errors='replace')}", flush=True)
+            return
+        except OSError:
+            time.sleep(1)
+
+
 def main():
     command = sys.argv[1:] or [""]
+    wanted = None
+    if command[-1] in LAYOUTS and (len(command) == 1 or command[0] in FIRMWARE):
+        wanted = command.pop()
+        command = command or [""]
     if command[0] in ("-h", "--help"):
         sys.exit(__doc__)
     if command[0] in FIRMWARE:
@@ -164,6 +184,9 @@ def main():
     print(f"Open http://localhost:{PORT} in a browser. Ctrl-C here stops it.", flush=True)
     if command[0] == "esp-emu":
         print(f"The panel's own page, to change what it shows, is http://localhost:{PAGE_PORT} once it has started.", flush=True)
+        if wanted:
+            print("It will restart once, to change the panels.", flush=True)
+            threading.Thread(target=choose, args=(wanted,), daemon=True).start()
     off = None
     try:
         for raw in program.stdout:

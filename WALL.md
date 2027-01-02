@@ -15,9 +15,16 @@ The wall one shows the same clock as the [small one](HOWTO.md), twice the size. 
 
 ## See it first
 
-Do [parts 1 and 2 of the how-to](HOWTO.md). With the program running in the emulator, go to its own page, at http://localhost:8065, open **How the display is put together**, and choose one of the bigger ones. It restarts, and after a few seconds the picture at http://localhost:8064 is the new one, with a thin box round each panel. A click on the picture hides the boxes.
+Do [parts 1 and 2 of the how-to](HOWTO.md). Then stop the emulator, and start it again with the number of panels:
 
-To test the signal on the wires of the Waveshare board too, stop that one and run this. The clock may run slow in it.
+```sh
+python3 pc/view.py two      # the wall one
+python3 pc/view.py three    # the wide one
+```
+
+It starts with one panel, and restarts with the others as soon as its web page is up. The picture at http://localhost:8064 has a thin box round each panel, and a click hides the boxes.
+
+To test the signal on the wires of the Waveshare board too, stop that one and run this. It has two panels unless you add `three`. The clock may run slow in it.
 
 ```sh
 pio run -e emulator_waveshare
@@ -63,7 +70,7 @@ Then press **RESET**. To go back to what was on the board, use [Waveshare's firm
 
 It starts out set for two panels. Open **http://led-ca.local**, and then **How the display is put together**. If you have three, choose that first, and wait for it to restart.
 
-Press **Check the panels**. You should see what's in the bottom row of the picture at the top: numbers in order, and every arrow pointing up.
+Press **Check the panels**. You should see what's in the bottom row of the picture at the top: numbers in order, and every arrow pointing up. Buttons for fixing it appear on the web page.
 
 | What you see | What to do |
 |---|---|
