@@ -1,6 +1,5 @@
-// Makes src/clock/marks.h and src/clock/marks_wide.h:
+// Makes src/clock/marks.h, after a change to the clocks in src/clock/pattern.h:
 //   g++ -O2 -std=c++17 -o marks pc/marks.cpp && ./marks > /tmp/marks.h && mv /tmp/marks.h src/clock/marks.h
-//   and the same again with -DBOARD_W=96, for src/clock/marks_wide.h
 #include <stdio.h>
 #include <string>
 #include "../src/clock/clock.h"
@@ -19,19 +18,24 @@ static std::string rle(const Cells& c) {
   return s + "!";
 }
 
-int main() {
-  static LifeClock clock;
-  static Cells last;
-  printf("// Made by pc/marks.cpp. Where the clock is at every %d generations, so that it can start from the\n"
-         "// latest one. Each is the cells that are different from the one before, in RLE. There are few,\n"
-         "// because much of the clock goes round in step with ten minutes.\n"
-         "#pragma once\n\nstatic const char* const CLOCK_MARKS[%d] = {\n", MARK, DAY / MARK);
+static void marksFor(int w, int h) {
+  setBoard(w, h);
+  LifeClock clock;
+  Cells last, change;
+  printf("\nstatic const char* const MARKS_%dx%d[%d] = {\n", w, h, DAY / MARK);
   for (int k = 0; k < DAY / MARK; k++) {
-    Cells change;
     difference(clock.cells(), last, change);
     printf("  \"%s\",\n", rle(change).c_str());
     last = clock.cells();
     for (int i = 0; i < MARK; i++) clock.tick();
   }
   printf("};\n");
+}
+
+int main() {
+  printf("// Made by pc/marks.cpp. Where the clock is at every %d generations, for each size of board, so that it\n"
+         "// can start from the latest one. Each is the cells that are different from the one before, in RLE.\n"
+         "// There are few, because much of the clock goes round in step with ten minutes.\n"
+         "#pragma once\n", MARK);
+  for (const ClockPattern& c : CLOCKS) marksFor(c.w, c.h);
 }

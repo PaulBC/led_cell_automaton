@@ -8,14 +8,16 @@
 static int failed = 0;
 static void check(const char* what, bool ok) { printf("%s  %s\n", ok ? "ok  " : "FAIL", what); failed += !ok; }
 
-using Grid = bool[H][W];
+using Grid = bool[MAX_H][MAX_W];
 static void toGrid(const Cells& c, Grid g) { memset(g, 0, sizeof(Grid)); for (int k = 0; k < c.n; k++) g[c.at[k] / W][c.at[k] % W] = true; }
 static void toCells(const Grid g, Cells& c) { c.n = 0; for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) if (g[y][x]) c.add(x, y); }
 
 static Cells a, b, c, first;
 static Grid g, h;
 
-int main() {
+static void testLayout(const Layout& l) {
+  printf("\n%s\n", l.title);
+  useLayout(l.name);
   std::mt19937 random(1);
   auto soup = [&](int percent) { a.n = 0; for (int i = 0; i < W * H; i++) if (int(random() % 100) < percent) a.at[a.n++] = i; };
 
@@ -61,16 +63,16 @@ int main() {
   check("Critters agrees with a plain grid", same);
 
   // The clock
-  static LifeClock clock;
+  LifeClock clock;
   first = clock.cells();
   const auto begin = std::chrono::steady_clock::now();
   int early = 0, most = 0;
   bool marks = true;
-  static LifeClock other;
+  LifeClock other;
   for (int t = 1; t <= DAY; t++) {
     if (clock.generation % MARK == 0) {
       other.restart();
-      other.skip((CLOCK_START + clock.generation) % DAY);
+      other.skip((clockPattern().start + clock.generation) % DAY);
       marks &= other.cells() == clock.cells() && other.generation == clock.generation;
     }
     clock.tick();
@@ -88,7 +90,7 @@ int main() {
   clock.restart();
   if (W == 64) check("generation 0 is 11:50:06 AM", clock.behind(at(11, 50, 6)) == 0);
   if (W == 96) check("generation 0 is 11:57:11 AM", clock.behind(at(11, 57, 11)) == 0);
-  check("starting a minute too early, it runs nearly a day and doesn't wait", clock.behind(CLOCK_START - 66, true) == DAY - 66);
+  check("starting a minute too early, it runs nearly a day and doesn't wait", clock.behind(clockPattern().start - 66, true) == DAY - 66);
   check("4:48:36 PM is the right generation", run(at(16, 48, 36)) == (W == 64 ? 17910 : 17485));
   check("a second later it runs one generation", run(at(16, 48, 37)) == 1);
   check("five seconds ahead, it waits", clock.behind(at(16, 48, 32)) == 0);
@@ -101,7 +103,7 @@ int main() {
 
   // The shows
   static Cells start;
-  readRLE(WEAVE_RLE, start);
+  readRLE(W == 96 ? WEAVE_96x64 : WEAVE_64x64, start);
   a = start;
   uint32_t period = 0;
   for (uint32_t t = 0; !period && t < 2000000; t++) {
@@ -125,18 +127,23 @@ int main() {
   check("a name that isn't a show is refused", !makeShow("penrose", "", "", number, 0, wrong) && !wrong.empty());
   for (const char* pattern : {"", "random", "bo$2bo$3o!"}) check("no rule means Life", makeShow("custom", "", pattern, number, 0, wrong) != nullptr);
 
-  // The panels it's made of: every place on the board has its own light
-  {
-    static bool used[PANEL_DOWN][PANEL_ACROSS * PANEL_COUNT];
-    same = W * H == PANEL_COUNT * PANEL_ACROSS * PANEL_DOWN;
+  // The panels it's made of: every place on the board has its own light, however they're arranged
+  auto covered = [&] {
+    static bool used[MAX_H][MAX_PANELS * 64];
+    memset(used, 0, sizeof used);
     for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) {
       int a = x, b = y;
       boardToStrip(a, b);
-      if (a < 0 || b < 0 || a >= PANEL_ACROSS * PANEL_COUNT || b >= PANEL_DOWN || used[b][a]) { same = false; break; }
+      if (a < 0 || b < 0 || a >= l.across * l.count || b >= l.down || used[b][a]) return false;
       used[b][a] = true;
     }
-    check("the panels cover the board, once each", same);
-  }
+    return W * H == l.count * l.across * l.down;
+  };
+  check("the panels cover the board, once each", covered());
+  check("the same with the first one the other way round", arrange(l.count == 1 ? "1r" : l.count == 2 ? "1r 2" : "1r 2 3").empty() && covered() && panels[0].turn == (l.places[0].turn + 2) % 4);
+  check("and in the opposite order", arrange(l.count == 1 ? "1" : l.count == 2 ? "2 1" : "3 2 1").empty() && covered() && panels[0].x == l.places[l.count - 1].x);
+  for (const char* bad : {"0", "1 1", "9", "1 2 3 4", "x"}) check((std::string("refused as an order: ") + bad).c_str(), !arrange(bad).empty());
+  check("a blank order is the layout's own", arrange("").empty() && panels[0].turn == l.places[0].turn);
 
   // Rules and patterns from text
   static Board p, q;
@@ -164,7 +171,7 @@ int main() {
   {
     AutomatonShow show(number);
     wrong = show.load("B3/S23", "random 4", 0);
-    static uint8_t plain[W * H], back[W * H];
+    static uint8_t plain[MAX_CELLS], back[MAX_CELLS];
     auto spread = [](const Board& b, uint8_t* to) { memset(to, 0, W * H); for (int k = 0; k < b.cells.n; k++) to[b.cells.at[k]] = b.color[k]; };
     spread(show.board(), plain);
     same = true;
@@ -174,7 +181,7 @@ int main() {
       plain[at] = color;
       if (i % 1000) continue;
       spread(show.board(), back);
-      same &= !memcmp(plain, back, sizeof plain) && std::is_sorted(show.board().cells.at, show.board().cells.at + show.board().cells.n);
+      same &= !memcmp(plain, back, W * H) && std::is_sorted(show.board().cells.at, show.board().cells.at + show.board().cells.n);
     }
     check("200,000 random dots leave the right board", same);
     AnyRule life;
@@ -184,6 +191,10 @@ int main() {
     for (int i : {-1, W * H, 99999}) show.draw(i, 1);
     check("it can be filled, and then cleared", show.board().cells.n == W * H && (show.clear(), !show.board().cells.n));
   }
-  printf("%s\n", failed ? "Something is wrong." : "All good.");
+}
+
+int main() {
+  for (const Layout& l : LAYOUTS) testLayout(l);
+  printf("\n%s\n", failed ? "Something is wrong." : "All good.");
   return failed != 0;
 }

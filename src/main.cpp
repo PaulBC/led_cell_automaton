@@ -18,6 +18,7 @@ static uint32_t palette[4];                       // 0xRRGGBB for cells in state
 
 SET_LOOP_TASK_STACK_SIZE(16 * 1024);             // reading a rule from the web page goes deep
 
+static std::string started;                       // the layout it started with. Another one needs a restart.
 static Show* show;
 static Web web;
 static bool redraw = false;                       // the picture is the same, but not how it should look
@@ -33,6 +34,7 @@ static std::string useOptions(bool fresh) {
   const float speed = atof(option("speed").c_str());
   if (!(speed >= 0 && speed <= 60)) return "The speed goes from 0 to 60.";
   if (option("zone").empty()) return "There is no time zone.";
+  if (option("layout") != started) return display::has(option("layout")) ? "" : "There is no such layout.";    // loop() will restart it
   uint32_t colors[4];
   for (int i = 0; i < 4; i++) {
     const std::string& c = option(i == 0 ? "color1" : i == 1 ? "color2" : i == 2 ? "color3" : "color4");
@@ -40,6 +42,12 @@ static std::string useOptions(bool fresh) {
     colors[i] = strtoul(c.c_str() + 1, nullptr, 16);
   }
 
+  static std::string order;                       // the one in use. Blank is the layout's own.
+  if (option("order") != order) {
+    const std::string wrong = display::arrange(option("order"));
+    if (!wrong.empty()) return wrong;
+    order = option("order");
+  }
   std::string wanted = option("show") + "\n";
   if (option("show") == "custom") wanted += option("rule") + "\n" + option("pattern");
   if (!show || wanted != running || (fresh && show->automaton())) {
@@ -89,8 +97,9 @@ static void saveBoard() {
 
 void setup() {
   Serial.begin(115200);
-  display::begin();
   loadOptions();
+  display::begin(option("layout"), option("order"));
+  started = option("layout");
   const std::string wrong = useOptions(true);
   if (!wrong.empty()) {
     Serial.printf("%s So this is the clock.\n", wrong.c_str());
@@ -103,7 +112,7 @@ void setup() {
   WiFi.begin(WIFI_NAME, WIFI_PASSWORD);
   // this also asks again every hour or so, and keeps the chip's own clock right
   configTzTime(option("zone").c_str(), "pool.ntp.org", "time.google.com");
-  web.begin({PANEL_COUNT, useOptions, [] { return show; }, edit, saveBoard, [] { return picture; }});
+  web.begin({display::about, useOptions, [] { return show; }, edit, saveBoard, [] { return picture; }});
 }
 
 static bool isNight(time_t now) {
@@ -116,6 +125,11 @@ static bool isNight(time_t now) {
 
 void loop() {
   web.run();
+  if (option("layout") != started) {
+    Serial.println("Restarting, for the new layout.");
+    delay(500);                                   // let the web page have its answer
+    ESP.restart();
+  }
   time_t now = time(nullptr);
   if (now < 1767225600) now = 0;                  // before 2026 means it hasn't heard yet
   static Show* shown = nullptr;

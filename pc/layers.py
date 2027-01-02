@@ -8,11 +8,11 @@ import re
 import sys
 
 MAY_USE = {
-    "life": set(),
-    "clock": {"life"},
-    "shows": {"life", "clock"},
-    "display": {"life"},                 # only for the list of cells and the size of the board
-    "web": {"life", "shows", "options"},
+    "ca": set(),
+    "clock": {"ca"},
+    "shows": {"ca", "clock"},
+    "display": {"ca"},                   # only for the list of cells and the size of the board
+    "web": {"ca", "shows", "options"},
 }
 # The test picture is a show about the display, so it uses both.
 EXCEPTIONS = {("display/panel_test.h", "shows")}

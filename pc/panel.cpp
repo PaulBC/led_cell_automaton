@@ -7,6 +7,7 @@
 //   ./panel --rule FILE --pattern FILE     your own. The rule can be a Golly .rule file, or left out
 //                                  if the pattern's RLE names an ordinary one
 //   ./panel --at 23:59:50          the clock, as if it were that time now
+//   ./panel --layout wide          a display made of other panels: see src/display/panels.h
 //   ./panel --once                 draw one picture and stop
 //   ./panel --lines                write lines for pc/view.py, which shows them in a browser
 #include <stdio.h>
@@ -46,8 +47,9 @@ int main(int argc, char** argv) {
     else if (a == "--speed" && value) speed = atof(argv[++i]);
     else if (a == "--rule" && value) { rule = contents(argv[++i]); name = "custom"; }
     else if (a == "--pattern" && value) { pattern = contents(argv[++i]); name = "custom"; }
+    else if (a == "--layout" && value) { if (!useLayout(argv[++i])) { fprintf(stderr, "The layouts are one, wall and wide.\n"); return 1; } }
     else if (a[0] != '-') name = argv[i];
-    else { fprintf(stderr, "I don't know %s. The choices are --at, --speed, --rule, --pattern, --once and --lines.\n", argv[i]); return 1; }
+    else { fprintf(stderr, "I don't know %s. The choices are --at, --speed, --rule, --pattern, --layout, --once and --lines.\n", argv[i]); return 1; }
   }
   std::string wrong;
   Show* show = name == "panels" ? new PanelTest : makeShow(name, rule, pattern, randomNumber, speed, wrong);

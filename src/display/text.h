@@ -2,13 +2,13 @@
 #pragma once
 #include <math.h>
 #include <stdio.h>
-#include "../life/cells.h"
+#include "../ca/cells.h"
 
 // A picture for a terminal window. Each character is two cells, one above the other.
 // out is called with pieces of text.
 template <class Out>
 void drawText(const Cells& c, const uint8_t* colors, const uint32_t* palette, Out out) {
-  static uint8_t g[H][W];
+  static uint8_t g[MAX_H][MAX_W];
   memset(g, 0, sizeof g);
   for (int k = 0; k < c.n; k++) g[c.at[k] / W][c.at[k] % W] = colors ? colors[k] : 1;
   auto paint = [&](const char* start, int state) {
@@ -35,7 +35,7 @@ void drawText(const Cells& c, const uint8_t* colors, const uint32_t* palette, Ou
 // with the curve that the panel library uses.
 template <class Out>
 void writeLine(const Cells& c, const uint8_t* colors, const uint32_t* palette, int brightness, Out out) {
-  static char line[6 + 6 * W * H + 2];
+  static char line[6 + 6 * MAX_CELLS + 2];
   char lit[4][7];
   for (int i = 0; i < 4; i++) {
     int level[3];

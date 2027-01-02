@@ -6,7 +6,7 @@
 #include <string.h>
 #include <time.h>
 #include "../clock/clock.h"
-#include "../life/read.h"
+#include "../ca/read.h"
 #include "patterns.h"
 
 class AutomatonShow;
@@ -162,7 +162,7 @@ inline Show* makeShow(const std::string& name, const std::string& rule, const st
   wrong.clear();
   if (name == "clock") return new ClockShow;
   auto* show = new AutomatonShow(random);
-  if (name == "weave") wrong = show->load(CRITTERS, WEAVE_RLE, perSecond);
+  if (name == "weave") wrong = show->load(CRITTERS, W == 96 ? WEAVE_96x64 : WEAVE_64x64, perSecond);
   else if (name == "square") wrong = show->load(CRITTERS, "square", perSecond);
   else if (name == "custom") wrong = show->load(rule, pattern, perSecond);
   else wrong = show->load(name, "random", perSecond);

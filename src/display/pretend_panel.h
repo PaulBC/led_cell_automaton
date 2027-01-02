@@ -16,6 +16,8 @@
 #include <soc/gpio_sig_map.h>
 #include <soc/lcd_cam_reg.h>
 #include <soc/soc.h>
+#include <memory>
+#include <vector>
 #include <sys/time.h>
 #include "panels.h"
 
@@ -25,7 +27,7 @@ class PretendPanel {
  public:
   enum { RGB = 63, ROW = 6, LAT = 1 << 11, OE = 1 << 12 };   // wires: R1 G1 B1 R2 G2 B2 A B C D E LAT OE
 
-  void start() { memset(lit, 0, sizeof lit); on = total = 0; }
+  void start() { std::fill(lit.begin(), lit.end(), 0); on = total = 0; }
 
   void clock(uint16_t wires) {
     const int r = wires >> ROW & (SCAN - 1);
@@ -42,33 +44,34 @@ class PretendPanel {
   }
 
   // how long each light was on, as a share of the longest it could be
-  float light(int x, int y, int color) const { return total ? lit[y][x][color] * float(SCAN) / total : 0; }
+  float light(int x, int y, int color) const { return total ? lit[(y * W + x) * 3 + color] * float(SCAN) / total : 0; }
   uint32_t clocks() const { return total; }
   void finish() {
     if (on) {
       for (int i = 0; i < LONG; i++) {
         for (int c = 0, bits = latched[i]; bits; c++, bits >>= 1)
-          if (bits & 1) shine(PANELS[PANEL_COUNT - 1 - i / PANEL_ACROSS], i % PANEL_ACROSS, row + (c < 3 ? 0 : SCAN), c % 3);
+          if (bits & 1) shine(layout->places[layout->count - 1 - i / layout->across], i % layout->across, row + (c < 3 ? 0 : SCAN), c % 3);
       }
     }
     on = 0;
   }
 
  private:
-  enum { SCAN = PANEL_DOWN / 2, LONG = PANEL_ACROSS * PANEL_COUNT };
-  // Where a light is on the wall, if its panel has been turned this way
+  const int SCAN = layout->down / 2, LONG = layout->across * layout->count;
+  // Where a light is on the wall. These panels are put together just as the layout says, whatever the web
+  // page has been told about them, so a mistake there shows.
   void shine(const Panel& p, int u, int v, int color) {
-    int x = u, y = v, wide = PANEL_ACROSS, high = PANEL_DOWN;
+    int x = u, y = v, wide = layout->across, high = layout->down;
     for (int t = 0; t < p.turn; t++) {            // a quarter turn clockwise
       const int was = x;
       x = high - 1 - y;
       y = was;
       std::swap(wide, high);
     }
-    lit[p.y + y][p.x + x][color] += on;
+    lit[((p.y + y) * W + p.x + x) * 3 + color] += on;
   }
-  uint8_t shifted[LONG] = {}, latched[LONG] = {};
-  uint16_t lit[H][W][3];
+  std::vector<uint8_t> shifted = std::vector<uint8_t>(LONG), latched = shifted;
+  std::vector<uint16_t> lit = std::vector<uint16_t>(W * H * 3);
   uint32_t at = 0, on = 0, total = 0;
   int row = 0;
 };
@@ -226,7 +229,8 @@ class PanelWatcher {
     Serial.printf("TIME %lld\n", t.tv_sec * 1000LL + t.tv_usec / 1000);
   }
 
-  char text[6 + 6 * W * H + 2];
+  std::unique_ptr<char[]> buffer{new char[6 + 6 * W * H + 2]};
+  char* const text = buffer.get();
 };
 
 inline void watchPretendPanel() {

@@ -23,6 +23,7 @@ static const char PAGE[] = R"html(<!DOCTYPE html>
   input[type=color] { width: 3.6rem; height: 2.6rem; padding: .2rem; }
   select, #zone { width: 100%; }
   .row select { width: auto; }
+  #each .row { align-items: center; margin: .5rem 0; }
   .to { align-self: center; }
   canvas { display: block; width: 100%; margin: .6rem 0; border-radius: 6px; touch-action: none; cursor: crosshair; }
   #inks { flex-basis: 100%; }
@@ -81,6 +82,16 @@ static const char PAGE[] = R"html(<!DOCTYPE html>
 <div class="row"><select id="nightstarts"></select><span class="to">to</span><select id="nightends" aria-label="Until"></select></div>
 </details>
 
+<details id="display"><summary>How the display is put together</summary>
+<label for="layout">Panels</label><select id="layout"></select>
+<p>Changing this restarts the display, which takes a few seconds.</p>
+<div id="mend">
+  <button id="check">Check the panels</button>
+  <p>The numbers should go in order, from the top or the left, and every arrow should point up. If not, fix it here until they do, or move the panels.</p>
+  <div id="each"></div>
+</div>
+</details>
+
 <script>
 const $ = id => document.getElementById(id), said = $('said');
 const WIRES = `@TABLE
@@ -126,12 +137,39 @@ const FIELDS = ['speed', 'color1', 'color2', 'color3', 'color4', 'day', 'night',
 const say = (text, wrong) => { said.textContent = text; said.className = wrong ? 'wrong' : ''; };
 const buttons = {};
 
+// The order is a list with the place of each panel, and an r if it's the other way round: see display/panels.h
+function fillDisplay(o) {
+  const places = o.order.match(/\dr?/g) || [...Array(o.panels)].map((_, i) => `${i + 1}`);
+  $('layout').replaceChildren(...Object.entries(o.layouts).map(([name, title]) => new Option(title, name)));
+  $('layout').value = o.layout;
+  $('mend').hidden = o.panels < 2;
+  const button = (text, change) => { const b = document.createElement('button'); b.textContent = text; b.onclick = () => { change(); send({order: places.join(' ')}); }; return b; };
+  const at = n => places.findIndex(p => p[0] === `${n}`);              // which panel is showing this number
+  $('each').replaceChildren(...places.map((_, i) => {
+    const n = i + 1, row = document.createElement('div');
+    row.className = 'row';
+    row.append(button(`Turn ${n} round`, () => { const k = at(n); places[k] = places[k].endsWith('r') ? places[k][0] : places[k] + 'r'; }));
+    if (n < places.length) row.append(button(`Swap ${n} and ${n + 1}`, () => { const a = at(n), b = at(n + 1); [places[a], places[b]] = [places[b], places[a]]; }));
+    return row;
+  }));
+}
+async function changeLayout() {
+  const layout = $('layout').value;
+  if (!await send({layout, order: ''})) return;
+  for (let tries = 0; tries < 60; tries++) {
+    say('Restarting…');
+    await new Promise(r => setTimeout(r, 1500));
+    try { const o = await (await fetch('options', {signal: AbortSignal.timeout(3000)})).json(); if (o.started === layout) return fill(o); } catch {}
+  }
+  say('It hasn’t come back yet. Try loading this page again in a moment.', true);
+}
+
 function fill(o) {
   [W, H] = o.size.split('x').map(Number);
   if (cells.length !== W * H) cells = new Uint8Array(W * H);
   $('size').textContent = W + ' by ' + H;
-  if (o.panels > 1 && !buttons['Check the panels']) addShow('Check the panels', SHOWS['Check the panels'] = 'panels');
-  let now = 'your own pattern';
+  fillDisplay(o);
+  let now = o.show === 'panels' ? 'the panel test' : 'your own pattern';
   for (const [name, what] of Object.entries(SHOWS)) {
     const on = o.show === 'custom' ? what[0] === o.rule && what[1] === o.pattern : what === o.show;
     buttons[name].setAttribute('aria-pressed', on);
@@ -146,7 +184,7 @@ function fill(o) {
   const known = Object.values(ZONES).includes(o.zone);
   $('zones').value = known ? o.zone : '';
   $('other').hidden = known;
-  $('pace').hidden = o.show === 'clock';
+  $('pace').hidden = o.show === 'clock' || o.show === 'panels';
   setColors(o);
   say('Showing: ' + now);
 }
@@ -156,6 +194,7 @@ async function send(change) {
     const r = await fetch('options', change ? {method: 'POST', headers: {'X-Panel': '1'}, body: new URLSearchParams(change)} : {});
     if (!r.ok) return say(await r.text(), true);
     fill(await r.json());
+    return true;
   } catch { say('The panel isn’t answering. Is it on, and on the same Wi-Fi?', true); }
 }
 
@@ -267,6 +306,8 @@ for (const name in ZONES) $('zones').add(new Option(name, ZONES[name]));
 $('zones').add(new Option('Somewhere else', ''));
 for (let h = 0; h < 24; h++) for (const id of ['nightstarts', 'nightends']) $(id).add(new Option((h % 12 || 12) + (h < 12 ? ' AM' : ' PM'), h));
 $('run').onclick = () => send({show: 'custom', rule: $('rule').value, pattern: $('pattern').value, speed: 0});
+$('layout').onchange = changeLayout;
+$('check').onclick = () => send({show: 'panels'});
 $('red').onclick = () => send({color1: '#ff0000'});
 for (const f of FIELDS) $(f).onchange = e => send({[f]: e.target.value});
 $('zones').onchange = e => { if (e.target.value) send({zone: e.target.value}); else { $('other').hidden = false; $('zone').focus(); } };

@@ -14,7 +14,7 @@ constexpr int STATES = 5;
 
 struct Board {
   Cells cells;
-  uint8_t color[W * H];                           // for each cell in the list, 1 to 4
+  uint8_t color[MAX_CELLS];                       // for each cell in the list, 1 to 4
   void clear() { cells.n = 0; }
   void add(int x, int y, int c) { color[cells.n] = c; cells.add(x, y); }
   bool operator==(const Board& b) const { return cells == b.cells && !memcmp(color, b.color, cells.n); }
@@ -155,7 +155,7 @@ struct AnyRule {
       memset(b.color, 1, b.cells.n);
       return;
     }
-    static uint8_t g[H + 2][W + 2];               // with a copy of each edge past the opposite one
+    static uint8_t g[MAX_H + 2][MAX_W + 2];              // with a copy of each edge past the opposite one
     memset(g, 0, sizeof g);
     for (int k = 0; k < a.cells.n; k++) g[a.cells.at[k] / W + 1][a.cells.at[k] % W + 1] = a.color[k];
     memcpy(g[0], g[H], W + 2);

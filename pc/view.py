@@ -4,9 +4,8 @@
 Put the program to run after it, and then open http://localhost:8064
 
     python3 pc/view.py                      the firmware, in Espressif's emulator
-    python3 pc/view.py wall                 the same, for two panels one above the other
-    python3 pc/view.py wide                 the same, for three panels side by side, 96 by 64
-    python3 pc/view.py wires                decoded from the signal on the M-1's wires (also wall_wires, wide_wires)
+    python3 pc/view.py wires                the same, decoded from the signal on the M-1's wires
+    python3 pc/view.py waveshare            the same, for Waveshare's board and its wires
     python3 pc/view.py ./panel --lines      the PC version (add a show, such as weave)
 
 Anything else the program prints goes to this window. Ctrl-C stops both.
@@ -21,8 +20,7 @@ import time
 
 PORT = 8064
 PAGE_PORT = 8065                                     # the panel's own web page, when the firmware is running
-FIRMWARE = {"": "emulator"}
-FIRMWARE.update({name: "emulator_" + name for name in ("wall", "wide", "wires", "wall_wires", "wide_wires")})
+FIRMWARE = {"": "emulator", "wires": "emulator_wires", "waveshare": "emulator_waveshare"}
 
 PAGE = rb"""<!DOCTYPE html>
 <html lang="en">

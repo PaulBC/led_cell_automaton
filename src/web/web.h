@@ -51,7 +51,7 @@ class PatientServer : public WebServer {
 class Web {
  public:
   struct Program {                                // what main.cpp does for this
-    int panels;                                   // how many the display is made of
+    std::string (*display)();                     // the size of the board and what else is known of the display, as JSON
     std::string (*change)(bool fresh);            // use the options, and return what is wrong. fresh: start the show again
     Show* (*showing)();
     AutomatonShow* (*edit)();                     // something to draw on, or null if it can't be done now
@@ -86,7 +86,7 @@ class Web {
   bool listening = false;
 
   void send() {
-    std::string s = "{\"size\":\"" + std::to_string(W) + "x" + std::to_string(H) + "\",\"panels\":\"" + std::to_string(program.panels) + "\"";
+    std::string s = "{" + program.display();
     for (const Option& o : options) {
       s += std::string(",\"") + o.name + "\":\"";
       for (const char c : o.value) {

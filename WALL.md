@@ -2,12 +2,12 @@
 
 ![Two panels make a square, and three make a wide one](panels.png)
 
-These are made from ordinary panels of 64 × 32 lights, 5 mm apart, and a controller board from Waveshare. The top row is the clock, and the bottom row is the test picture that tells you whether you've put it together right. The thin blue boxes are only in the emulator.
+These are made from ordinary panels of 64 × 32 lights, 5 mm apart, and a controller board from Waveshare. They run the same program as the small one. The top row is the clock, and the bottom row is the test picture that tells you whether you've put it together right. The thin blue boxes are only in the emulator.
 
-| | Lights | Size | Panels | Parts, in January 2027 | Build |
-|---|---|---|---|---|---|
-| **Wall** | 64 × 64 | 32 × 32 cm (12.6 in) | 2 | About $69 and a power supply | `wall` |
-| **Wide** | 96 × 64 | 48 × 32 cm (18.9 × 12.6 in) | 3, standing on end | About $91 and a power supply | `wide` |
+| | Lights | Size | Panels | Parts, in January 2027 |
+|---|---|---|---|---|
+| **Wall** | 64 × 64 | 32 × 32 cm (12.6 in) | 2 | About $69 and a power supply |
+| **Wide** | 96 × 64 | 48 × 32 cm (18.9 × 12.6 in) | 3, standing on end | About $91 and a power supply |
 
 The wall one shows the same clock as the [small one](HOWTO.md), twice the size. The wide one has room for a [different clock](https://github.com/PaulBC/misc_scripts/blob/main/vibecode/life_clock/README.md#all-the-versions) that doesn't have to wrap round the edges. Its boxes are in other places, so it has [its own key](#reading-the-wide-clock).
 
@@ -15,16 +15,14 @@ The wall one shows the same clock as the [small one](HOWTO.md), twice the size. 
 
 ## See it first
 
-Do [parts 1 and 2 of the how-to](HOWTO.md) to get the tools. Then, for either one:
+Do [parts 1 and 2 of the how-to](HOWTO.md). With the program running in the emulator, go to its own page, at http://localhost:8065, open **How the display is put together**, and choose one of the bigger ones. It restarts, and after a few seconds the picture at http://localhost:8064 is the new one, with a thin box round each panel. A click on the picture hides the boxes.
+
+To test the signal on the wires of the Waveshare board too, stop that one and run this. The clock may run slow in it.
 
 ```sh
-pio run -e emulator_wall           # or emulator_wide
-python3 pc/view.py wall            # or wide
+pio run -e emulator_waveshare
+python3 pc/view.py waveshare
 ```
-
-Open http://localhost:8064. A click on the picture hides the boxes. The panel's own page, at http://localhost:8065, has one more button than the small one's: **Check the panels**.
-
-To test the signal on the wires too, use `emulator_wall_wires` and `wall_wires`, or the same with `wide`. The clock may run slow in those.
 
 ## What to buy
 
@@ -43,7 +41,7 @@ Each panel has two data connectors on the back, one in and one out. Arrows usual
 2. **Connect the data.** The controller goes to the first panel's input. Then run a cable from each panel's output to the next one's input. From the front, the first panel is the top one, or the one on the left.
 3. **Connect the power, with nothing plugged in.** Every panel needs its own power lead, as well as the data cable. **Check plus and minus on every connection before you turn it on. Backwards can ruin a panel.** Follow [Waveshare's instructions](https://docs.waveshare.com/ESP32-S3-RGB-Matrix/Instructions-For-Use) for powering the controller and the panels together.
 
-If you'd rather have them all the same way up, with longer cables, change the list in `src/display/panels.h` to match.
+If you'd rather have them all the same way up, with longer cables, that's fine. You can tell the program about it below.
 
 ## Load it
 
@@ -54,27 +52,29 @@ Make `src/private.h` with your Wi-Fi name and password, as in [part 4 of the how
 In plain Linux:
 
 ```sh
-pio run -e wall -t upload          # or wide
+pio run -e waveshare -t upload
 ```
 
-On Windows, build it with `pio run -e wall` and then load `.pio/build/wall/firmware.factory.bin` from a browser, just as in the how-to. Delete the copy afterwards, because **your Wi-Fi password is in it**.
+On Windows, build it with `pio run -e waveshare` and then load `.pio/build/waveshare/firmware.factory.bin` from a browser, just as in the how-to. Delete the copy afterwards, because **your Wi-Fi password is in it**.
 
 Then press **RESET**. To go back to what was on the board, use [Waveshare's firmware](https://github.com/waveshareteam/ESP32-S3-RGB-Matrix/tree/main/firmware).
 
 ## Check the panels
 
-Open **http://led-ca.local** and press **Check the panels**. You should see what's in the bottom row of the picture at the top: numbers in order, and every arrow pointing up.
+It starts out set for two panels. Open **http://led-ca.local**, and then **How the display is put together**. If you have three, choose that first, and wait for it to restart.
+
+Press **Check the panels**. You should see what's in the bottom row of the picture at the top: numbers in order, and every arrow pointing up.
 
 | What you see | What to do |
 |---|---|
-| An arrow pointing down | That panel is the other way up. Turn it round, or change its `turn` in `src/display/panels.h`. |
-| The numbers in another order | The data cable goes through them in that order. Move the panels, or the cables. |
+| An arrow pointing down | Press the button to turn that number round, or turn the panel. |
+| The numbers in another order | Press the buttons to swap them until they're right, or move the cables. |
 | One panel dark, and all those after it | Check the cable into the first dark one: is it from an output to an input? |
 | One panel dark, and the next one fine | Check that one's power. |
-| Lines or a scramble on every panel | They may not be 1/16 scan, or may have another kind of chip. There's a note about that in `src/display/display.h`, next to `cfg.clkphase`. |
+| Lines or a scramble on every panel | Check that you chose the right number of panels. If you did, they may not be 1/16 scan, or may have another kind of chip. There's a note about that in `src/display/display.h`, next to `cfg.clkphase`. |
 | Flickering, or the board restarting | It may be short of power. Turn the brightness down and see if that helps. |
 
-Then press **Life clock**, and set the time zone and brightness.
+It remembers all of this. Then press **Life clock**, and set the time zone and brightness.
 
 ## Reading the wide clock
 
