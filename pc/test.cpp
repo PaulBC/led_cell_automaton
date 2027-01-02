@@ -5,6 +5,7 @@
 #include <random>
 #include "../src/display/panels.h"
 #include "../src/ca/cell_list.h"
+#include "../src/display/afterglow.h"
 #include "../src/shows/shows.h"
 
 static int failed = 0;
@@ -96,11 +97,47 @@ static void testBoard(const char* name) {
   result("200,000 random dots", same && right(a, g));
 }
 
+// A cell that dies, and one that doesn't
+static void testAfterglow() {
+  Board b;
+  Afterglow glow;
+  const float tau = .3f;
+  glow.length(tau);
+  b.set(3, 5, 2);
+  b.set(W - 1, H - 1, 1);
+  const uint32_t start = 655000;                  // soon before its count of time starts again
+  glow.update(b, start);
+  glow.update(b, start + 30000);                  // it lives for a long time, with no pictures in between
+  bool right = !glow.isFading();
+  b.set(3, 5, 0);
+  int gone = 0;
+  for (int t = 0; t < 5000; t += 10) {
+    glow.update(b, start + 60000 + t);
+    int seen = 0, level = 0;
+    glow.forEach(b, [&](int x, int y, int color, int l) {
+      seen++;
+      if (x == 3) { level = l; right &= y == 5 && color == 2; } else right &= x == W - 1 && y == H - 1 && color == 1 && l == 255;
+    });
+    // the light that the panel library gives for that number
+    const float l = level / 2.55f, light = l <= 8 ? l / 902.3f : powf((l + 16) / 116, 3);
+    if (!gone) right &= fabsf(light - .25f * expf(-t / 1000.f / tau)) < .005f;
+    if (!level && !gone) gone = t;
+    right &= glow.isFading() == (level > 0) && seen == (level > 0 ? 2 : 1);
+  }
+  check("a cell is bright until it dies, and then a quarter as bright, and fades", right && gone > 800 && gone < 1600);
+  glow.length(0);
+  glow.update(b, 0);
+  int lit = 0;
+  glow.forEach(b, [&](int, int, int, int level) { lit += level == 255; });
+  check("with no afterglow, only live cells are lit", lit == 1);
+}
+
 static void testLayout(const Layout& l) {
   printf("\n%s\n", l.title);
   useLayout(l.name);
   testBoard<Grid>("grid");
   testBoard<CellList>("cell list");
+  testAfterglow();
 
   // The clock
   LifeClock clock;

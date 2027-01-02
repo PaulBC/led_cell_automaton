@@ -73,6 +73,8 @@ static const char PAGE[] = R"html(<!DOCTYPE html>
 <div class="row"><input type="color" id="color2"><input type="color" id="color3" aria-label="Third color"><input type="color" id="color4" aria-label="Fourth color"></div>
 <label for="day">Brightness by day</label><input type="range" id="day" min="1" max="255">
 <label for="night">Brightness at night</label><input type="range" id="night" min="0" max="255">
+<label for="glow">Afterglow, like an old screen</label>
+<select id="glow"><option value="0">None</option><option value="0.1">Short</option><option value="0.3">Medium</option><option value="1">Long</option></select>
 </details>
 
 <details><summary>Time zone and night hours</summary>
@@ -135,7 +137,7 @@ const ZONES = {
   'US Eastern': 'EST5EDT,M3.2.0,M11.1.0', 'Alaska': 'AKST9AKDT,M3.2.0,M11.1.0', 'Hawaii': 'HST10', 'UK': 'GMT0BST,M3.5.0/1,M10.5.0',
   'Central Europe': 'CET-1CEST,M3.5.0,M10.5.0/3', 'India': 'IST-5:30', 'Japan': 'JST-9', 'Sydney': 'AEST-10AEDT,M10.1.0,M4.1.0/3', 'GMT': 'GMT0',
 };
-const FIELDS = ['speed', 'color1', 'color2', 'color3', 'color4', 'day', 'night', 'nightstarts', 'nightends', 'zone'];
+const FIELDS = ['speed', 'glow', 'color1', 'color2', 'color3', 'color4', 'day', 'night', 'nightstarts', 'nightends', 'zone'];
 const say = (text, wrong) => { said.textContent = text; said.className = wrong ? 'wrong' : ''; };
 const buttons = {};
 
@@ -180,7 +182,7 @@ function fill(o) {
   }
   for (const f of FIELDS) {
     const e = $(f);
-    if (e.tagName === 'SELECT' && ![...e.options].some(x => x.value === o[f])) e.add(new Option(f === 'speed' ? o[f] + ' steps a second' : o[f], o[f]));
+    if (e.tagName === 'SELECT' && ![...e.options].some(x => x.value === o[f])) e.add(new Option(o[f] + ({speed: ' steps a second', glow: ' seconds'}[f] || ''), o[f]));
     e.value = o[f];
   }
   if (now === 'your own pattern') { $('rule').value = o.rule; $('pattern').value = o.pattern; $('paste').open = true; }

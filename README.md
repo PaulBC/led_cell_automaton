@@ -13,7 +13,7 @@ Runs cellular automata on a real LED panel whose edges wrap round, 64 × 64 or 9
 | `panels` | A test picture, for checking that several panels are put together right. |
 | `custom` | Your own rule and pattern, from the web page. |
 
-It has a **web page** of its own, at `http://led-ca.local` for anybody on the same Wi-Fi. It has a live picture of the panel that you can draw on, in any of five states, with buttons to stop it, go one step at a time, clear it, and save what's there. You can also pick a show, paste in a rule and a pattern, and change the colors, brightness, speed and time zone, and say how the display is put together. It remembers them after a power cut. There is no password, so don't open it to the internet.
+It has a **web page** of its own, at `http://led-ca.local` for anybody on the same Wi-Fi. It has a live picture of the panel that you can draw on, in any of five states, with buttons to stop it, go one step at a time, clear it, and save what's there. You can also pick a show, paste in a rule and a pattern, and change the colors, brightness, speed, afterglow and time zone, and say how the display is put together. It remembers them after a power cut. There is no password, so don't open it to the internet.
 
 It can be built three ways. They run the same program, and which one it is gets chosen on the web page. All of them can be tried in an emulator first.
 
@@ -132,6 +132,7 @@ The board can be kept in two ways, and nothing outside `ca/` can tell which. Usu
 | `src/shows/shows.h`, `patterns.h` | The shows, and the weave's RLE |
 | `src/display/display.h` | What the rest of the program uses: `begin`, `brightness` and `show` |
 | `src/display/panels.h`, `boards.h` | How the panels are put together, and each board's pins |
+| `src/display/afterglow.h` | Cells that fade after they die, like an old screen |
 | `src/display/panel_test.h` | The test picture, with a number and an arrow for each panel |
 | `src/display/pretend_panel.h` | For the emulator: panels that decode the signal on the wires |
 | `src/display/text.h` | The board as text, for a terminal or for `pc/view.py` |
@@ -141,6 +142,8 @@ The board can be kept in two ways, and nothing outside `ca/` can tell which. Usu
 | `pc/test.cpp`, `pc/layers.py` | The checks |
 
 </details>
+
+What might come next is in [IDEAS.md](IDEAS.md).
 
 The M-1's pins are from [ESPHome](https://github.com/esphome/esphome), and the Waveshare board's are from [WLED](https://github.com/wled/WLED) and [AnimatedPixelClock](https://github.com/Keralots/AnimatedPixelClock), which agree. The panel is driven by [ESP32-HUB75-MatrixPanel-DMA](https://github.com/mrcodetastic/ESP32-HUB75-MatrixPanel-DMA).
 
