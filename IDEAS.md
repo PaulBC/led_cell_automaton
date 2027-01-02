@@ -13,6 +13,7 @@ Nothing here is promised, or started. The first thing is to see it run on a real
 
 ## How it looks
 
+- **Tune the afterglow on the real panel.** It's only been judged in a browser. One goal is that a blinker should never look like a plus sign: the two cells that have just died must be plainly dimmer than the three that are alive. That depends on how far the light drops when a cell dies, which is `START` in `src/display/afterglow.h`. Check it at the night brightness too, where there are fewer levels to work with.
 - **A slider for the afterglow,** with most of its travel at the short end.
 - **Other phosphors.** Some fade fast and then linger, and some change color as they fade, like old radar screens.
 - **Still against moving.** Show what hasn't changed for a while in a dim, deep red, and what's active brighter.
