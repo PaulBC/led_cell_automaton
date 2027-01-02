@@ -107,11 +107,12 @@ static void testAfterglow() {
   b.set(W - 1, H - 1, 1);
   const uint32_t start = 655000;                  // soon before its count of time starts again
   glow.update(b, start);
-  b.set(3, 5, 0);
+  glow.update(b, start + 30000);                  // it lives for a long time, with no pictures in between
   bool right = !glow.isFading();
+  b.set(3, 5, 0);
   int gone = 0;
-  for (int t = 10; t < 5000; t += 10) {
-    glow.update(b, start + t);
+  for (int t = 0; t < 5000; t += 10) {
+    glow.update(b, start + 60000 + t);
     int seen = 0, level = 0;
     glow.forEach(b, [&](int x, int y, int color, int l) {
       seen++;
@@ -119,11 +120,11 @@ static void testAfterglow() {
     });
     // the light that the panel library gives for that number
     const float l = level / 2.55f, light = l <= 8 ? l / 902.3f : powf((l + 16) / 116, 3);
-    if (!gone) right &= fabsf(light - expf(-t / 1000.f / tau)) < .012f;
+    if (!gone) right &= fabsf(light - .25f * expf(-t / 1000.f / tau)) < .005f;
     if (!level && !gone) gone = t;
     right &= glow.isFading() == (level > 0) && seen == (level > 0 ? 2 : 1);
   }
-  check("a dead cell fades as it should, and goes dark for good", right && gone > 1000 && gone < 2000);
+  check("a cell is bright until it dies, and then a quarter as bright, and fades", right && gone > 800 && gone < 1600);
   glow.length(0);
   glow.update(b, 0);
   int lit = 0;
